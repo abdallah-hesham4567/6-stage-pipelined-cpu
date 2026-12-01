@@ -14,7 +14,7 @@
 - [ ] `src/forwarding_unit.vhd`
 - [ ] `src/ex1_stage.vhd`
 - [x] `src/branch_unit.vhd`
-- [ ] `src/sp_unit.vhd`
+- [x] `src/sp_unit.vhd`
 - [ ] `src/ex2_stage.vhd`
 - [ ] `src/ram_memory.vhd`
 - [ ] `src/mem_stage.vhd`
@@ -29,6 +29,8 @@
 - [x] `sim/branch_unit_test.do`
 - [x] `tb/ccr_tb.vhd`
 - [x] `sim/ccr_test.do`
+- [x] `tb/sp_unit_tb.vhd`
+- [x] `sim/sp_unit_test.do`
 - [ ] `tb/decode_hazard_tb.vhd`
 - [ ] `sim/decode_test.do`
 - [ ] `tb/ex1_stage_tb.vhd`
