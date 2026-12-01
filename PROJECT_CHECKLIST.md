@@ -1,0 +1,39 @@
+# Project Files Checklist
+
+## `src/`
+- [x] `src/cpu_pkg.vhd`
+- [x] `src/fetch_stage.vhd`
+- [x] `src/interrupt_fsm.vhd`
+- [ ] `src/control_unit.vhd`
+- [ ] `src/swap_fsm.vhd`
+- [ ] `src/decode_stage.vhd`
+- [ ] `src/hazard_unit.vhd`
+- [ ] `src/register_file.vhd`
+- [ ] `src/alu.vhd`
+- [ ] `src/ccr.vhd`
+- [ ] `src/forwarding_unit.vhd`
+- [ ] `src/ex1_stage.vhd`
+- [ ] `src/branch_unit.vhd`
+- [ ] `src/sp_unit.vhd`
+- [ ] `src/ex2_stage.vhd`
+- [ ] `src/ram_memory.vhd`
+- [ ] `src/mem_stage.vhd`
+- [ ] `src/wb_stage.vhd`
+- [ ] `src/pipeline_regs.vhd`
+- [ ] `src/processor_top.vhd`
+
+## `tb/` & `sim/`
+- [x] `tb/fetch_stage_tb.vhd`
+- [x] `sim/fetch_test.do`
+- [ ] `tb/decode_hazard_tb.vhd`
+- [ ] `sim/decode_test.do`
+- [ ] `tb/ex1_stage_tb.vhd`
+- [ ] `sim/ex1_test.do`
+- [ ] `tb/ex2_mem_wb_tb.vhd`
+- [ ] `sim/mem_flow_test.do`
+- [ ] `tb/processor_tb.vhd`
+- [ ] `sim/wave.do`
+
+## `tools/`
+- [x] `tools/resource_tracker.py`
+- [ ] `tools/assembler.py`
