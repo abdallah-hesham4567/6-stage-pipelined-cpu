@@ -10,7 +10,7 @@
 - [ ] `src/hazard_unit.vhd`
 - [ ] `src/register_file.vhd`
 - [ ] `src/alu.vhd`
-- [ ] `src/ccr.vhd`
+- [x] `src/ccr.vhd`
 - [ ] `src/forwarding_unit.vhd`
 - [ ] `src/ex1_stage.vhd`
 - [x] `src/branch_unit.vhd`
@@ -27,6 +27,8 @@
 - [x] `sim/fetch_test.do`
 - [x] `tb/branch_unit_tb.vhd`
 - [x] `sim/branch_unit_test.do`
+- [x] `tb/ccr_tb.vhd`
+- [x] `sim/ccr_test.do`
 - [ ] `tb/decode_hazard_tb.vhd`
 - [ ] `sim/decode_test.do`
 - [ ] `tb/ex1_stage_tb.vhd`

@@ -4,6 +4,7 @@ modelsim.ini
 transcript
 vsim.wlf
 *.wlf
+wlf*
 *.vstf
 
 # Quartus generated files
