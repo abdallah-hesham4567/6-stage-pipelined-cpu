@@ -4,7 +4,7 @@
 - [x] `src/cpu_pkg.vhd`
 - [x] `src/fetch_stage.vhd`
 - [x] `src/interrupt_fsm.vhd`
-- [ ] `src/control_unit.vhd`
+- [x] `src/control_unit.vhd`
 - [ ] `src/swap_fsm.vhd`
 - [ ] `src/decode_stage.vhd`
 - [ ] `src/hazard_unit.vhd`
@@ -33,6 +33,8 @@
 - [x] `sim/sp_unit_test.do`
 - [x] `tb/alu_tb.vhd`
 - [x] `sim/alu_test.do`
+- [x] `tb/control_unit_tb.vhd`
+- [x] `sim/control_unit_test.do`
 - [ ] `tb/decode_hazard_tb.vhd`
 - [ ] `sim/decode_test.do`
 - [ ] `tb/ex1_stage_tb.vhd`

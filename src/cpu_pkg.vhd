@@ -22,6 +22,38 @@ package cpu_pkg is
     constant VEC_INT0  : std_logic_vector(1 downto 0) := "10"; -- M[2]
     constant VEC_INT1  : std_logic_vector(1 downto 0) := "11"; -- M[3]
 
+    -- 6-bit Instruction Opcodes (Phase 1 Design Report Section 2)
+    -- Bit 5 = 1 indicates 2-word instruction
+    constant OP_NOP  : std_logic_vector(5 downto 0) := "000000"; -- 0
+    constant OP_HLT  : std_logic_vector(5 downto 0) := "000001"; -- 1
+    constant OP_SETC : std_logic_vector(5 downto 0) := "000010"; -- 2
+    constant OP_OUT  : std_logic_vector(5 downto 0) := "000011"; -- 3
+    constant OP_NOT  : std_logic_vector(5 downto 0) := "000100"; -- 4
+    constant OP_INC  : std_logic_vector(5 downto 0) := "000101"; -- 5
+    constant OP_MOV  : std_logic_vector(5 downto 0) := "001000"; -- 8
+    constant OP_ADD  : std_logic_vector(5 downto 0) := "001001"; -- 9
+    constant OP_SUB  : std_logic_vector(5 downto 0) := "001010"; -- 10
+    constant OP_AND  : std_logic_vector(5 downto 0) := "001011"; -- 11
+    constant OP_IN   : std_logic_vector(5 downto 0) := "010000"; -- 16
+    constant OP_CMP  : std_logic_vector(5 downto 0) := "010010"; -- 18
+    constant OP_SWAP : std_logic_vector(5 downto 0) := "011000"; -- 24
+    constant OP_PUSH : std_logic_vector(5 downto 0) := "011001"; -- 25
+    constant OP_POP  : std_logic_vector(5 downto 0) := "011010"; -- 26
+    constant OP_RET  : std_logic_vector(5 downto 0) := "011011"; -- 27
+    constant OP_RTI  : std_logic_vector(5 downto 0) := "011100"; -- 28
+    constant OP_INT  : std_logic_vector(5 downto 0) := "011101"; -- 29
+    constant OP_IADD : std_logic_vector(5 downto 0) := "100001"; -- 33 (2-word)
+    constant OP_SHL  : std_logic_vector(5 downto 0) := "100110"; -- 38 (2-word)
+    constant OP_SHR  : std_logic_vector(5 downto 0) := "100111"; -- 39 (2-word)
+    constant OP_LDM  : std_logic_vector(5 downto 0) := "101000"; -- 40 (2-word)
+    constant OP_LDD  : std_logic_vector(5 downto 0) := "101001"; -- 41 (2-word)
+    constant OP_STD  : std_logic_vector(5 downto 0) := "110001"; -- 49 (2-word)
+    constant OP_JMP  : std_logic_vector(5 downto 0) := "111000"; -- 56 (2-word)
+    constant OP_JZ   : std_logic_vector(5 downto 0) := "111001"; -- 57 (2-word)
+    constant OP_JN   : std_logic_vector(5 downto 0) := "111010"; -- 58 (2-word)
+    constant OP_JC   : std_logic_vector(5 downto 0) := "111011"; -- 59 (2-word)
+    constant OP_CALL : std_logic_vector(5 downto 0) := "111100"; -- 60 (2-word)
+
     -- ALU Operation Encodings (Opcode bits 2:0)
     constant ALU_PASS : std_logic_vector(2 downto 0) := "000";
     constant ALU_ADD  : std_logic_vector(2 downto 0) := "001";
