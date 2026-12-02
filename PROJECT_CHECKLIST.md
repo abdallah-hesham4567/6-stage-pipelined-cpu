@@ -7,7 +7,7 @@
 - [x] `src/control_unit.vhd`
 - [ ] `src/swap_fsm.vhd`
 - [ ] `src/decode_stage.vhd`
-- [ ] `src/hazard_unit.vhd`
+- [x] `src/hazard_unit.vhd`
 - [ ] `src/register_file.vhd`
 - [x] `src/alu.vhd`
 - [x] `src/ccr.vhd`
@@ -16,7 +16,7 @@
 - [x] `src/branch_unit.vhd`
 - [x] `src/sp_unit.vhd`
 - [ ] `src/ex2_stage.vhd`
-- [ ] `src/ram_memory.vhd`
+- [x] `src/ram_memory.vhd`
 - [ ] `src/mem_stage.vhd`
 - [ ] `src/wb_stage.vhd`
 - [ ] `src/pipeline_regs.vhd`
@@ -31,12 +31,16 @@
 - [x] `sim/ccr_test.do`
 - [x] `tb/sp_unit_tb.vhd`
 - [x] `sim/sp_unit_test.do`
+- [x] `tb/ram_memory_tb.vhd`
+- [x] `sim/ram_memory_test.do`
 - [x] `tb/alu_tb.vhd`
 - [x] `sim/alu_test.do`
 - [x] `tb/control_unit_tb.vhd`
 - [x] `sim/control_unit_test.do`
 - [x] `tb/forwarding_unit_tb.vhd`
 - [x] `sim/forwarding_test.do`
+- [x] `tb/hazard_unit_tb.vhd`
+- [x] `sim/hazard_test.do`
 - [ ] `tb/decode_hazard_tb.vhd`
 - [ ] `sim/decode_test.do`
 - [ ] `tb/ex1_stage_tb.vhd`
