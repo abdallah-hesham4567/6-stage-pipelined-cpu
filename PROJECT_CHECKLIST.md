@@ -16,7 +16,7 @@
 - [x] `src/branch_unit.vhd`
 - [x] `src/sp_unit.vhd`
 - [ ] `src/ex2_stage.vhd`
-- [ ] `src/ram_memory.vhd`
+- [x] `src/ram_memory.vhd`
 - [ ] `src/mem_stage.vhd`
 - [ ] `src/wb_stage.vhd`
 - [ ] `src/pipeline_regs.vhd`
@@ -31,6 +31,8 @@
 - [x] `sim/ccr_test.do`
 - [x] `tb/sp_unit_tb.vhd`
 - [x] `sim/sp_unit_test.do`
+- [x] `tb/ram_memory_tb.vhd`
+- [x] `sim/ram_memory_test.do`
 - [x] `tb/alu_tb.vhd`
 - [x] `sim/alu_test.do`
 - [x] `tb/control_unit_tb.vhd`
