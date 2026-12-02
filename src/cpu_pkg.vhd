@@ -114,7 +114,7 @@ package cpu_pkg is
     constant NOP_CTRL : control_signals_t := (
         alu_op      => ALU_PASS,
         b_sel       => BSEL_R2,
-        SelPcn      => '0'
+        SelPcn      => '0',
         flag_ctl    => FLAG_NONE,
         reg_write   => '0',
         mem_read    => '0',
@@ -149,7 +149,7 @@ package cpu_pkg is
         int_ctl     : std_logic_vector(1 downto 0);
         halt        : std_logic;
         t_write     : std_logic;
-    end record
+    end record;
     type m_wb_t is record
         flag_ctl    : std_logic_vector(1 downto 0);
         reg_write   : std_logic;
@@ -157,7 +157,7 @@ package cpu_pkg is
         int_ctl     : std_logic_vector(1 downto 0);
         halt        : std_logic;
         t_write     : std_logic;
-    end record
+    end record;
 
 
 end package cpu_pkg;
