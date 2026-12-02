@@ -96,6 +96,7 @@ package cpu_pkg is
     type control_signals_t is record
         alu_op      : std_logic_vector(2 downto 0);
         b_sel       : std_logic_vector(1 downto 0);
+        SelPcn      : std_logic;
         flag_ctl    : std_logic_vector(1 downto 0);
         reg_write   : std_logic;
         mem_read    : std_logic;
@@ -109,9 +110,11 @@ package cpu_pkg is
         t_write     : std_logic;
     end record;
 
+
     constant NOP_CTRL : control_signals_t := (
         alu_op      => ALU_PASS,
         b_sel       => BSEL_R2,
+        SelPcn      => '0'
         flag_ctl    => FLAG_NONE,
         reg_write   => '0',
         mem_read    => '0',
@@ -124,4 +127,37 @@ package cpu_pkg is
         halt        => '0',
         t_write     => '0'
     );
+
+    subtype id_e1_t is control_signals_t;
+
+    type e1_e2_t is record
+        SelPcn      : std_logic;
+        flag_ctl    : std_logic_vector(1 downto 0);
+        reg_write   : std_logic;
+        mem_read    : std_logic;
+        mem_write   : std_logic;
+        is_branch   : std_logic;
+        branch_cond : std_logic_vector(1 downto 0);
+        int_ctl     : std_logic_vector(1 downto 0);
+        halt        : std_logic;
+        t_write     : std_logic;
+    end record;
+    type e2_m_t is record 
+        flag_ctl    : std_logic_vector(1 downto 0);
+        reg_write   : std_logic;
+        branch_cond : std_logic_vector(1 downto 0);
+        int_ctl     : std_logic_vector(1 downto 0);
+        halt        : std_logic;
+        t_write     : std_logic;
+    end record
+    type m_wb_t is record
+        flag_ctl    : std_logic_vector(1 downto 0);
+        reg_write   : std_logic;
+        branch_cond : std_logic_vector(1 downto 0);
+        int_ctl     : std_logic_vector(1 downto 0);
+        halt        : std_logic;
+        t_write     : std_logic;
+    end record
+
+
 end package cpu_pkg;
