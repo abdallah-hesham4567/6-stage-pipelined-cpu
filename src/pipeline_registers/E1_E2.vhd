@@ -23,7 +23,7 @@ entity E1_E2 is
         control_out    : out e2_m_t;
         pcn_out        : out std_logic_vector(11 downto 0);
         branch_cond    : out std_logic_vector(2 downto 0);
-        isbranch       : out std_logic
+        isbranch       : out std_logic;
         stackop        : out std_logic_vector(1 downto 0);
         int_ctl        : out std_logic_vector(1 downto 0);
         ALU_result_out : out std_logic_vector(31 downto 0);
@@ -36,39 +36,52 @@ entity E1_E2 is
 end entity E1_E2;
 
 architecture structural of E1_E2 is
-    signal control_in_bus  : std_logic_vector(10 downto 0);
-    signal payload_in      : std_logic_vector(79 downto 0);
-    signal payload_out     : std_logic_vector(79 downto 0);
-    signal flush_or_kill   : std_logic;
 begin
-    control_in_bus <= control_in.reg_write & control_in.mem_read &
-                      control_in.mem_write & control_in.stack_op &
-                      control_in.is_branch & control_in.branch_cond &
-                      control_in.int_ctl & control_in.halt;
+    process (clk)
+    begin
+        if rising_edge(clk) then
+            -- A kill injects a control bubble even when the stage is held.
+            if rst = '1' or flush = '1' or kill = '1' then
+                control_out <= (
+                    SelPcn => '0', reg_write => '0', mem_read => '0',
+                    mem_write => '0', wb_sel => '0'
+                );
+                branch_cond <= (others => '0');
+                isbranch    <= '0';
+                stackop     <= STACK_NONE;
+                int_ctl     <= INT_NONE;
+            elsif enable = '1' then
+                control_out <= (
+                    SelPcn => control_in.SelPcn,
+                    reg_write => control_in.reg_write,
+                    mem_read => control_in.mem_read,
+                    mem_write => control_in.mem_write,
+                    wb_sel => control_in.wb_sel
+                );
+                -- The package encodes conditions in the low two bits.
+                branch_cond <= '0' & control_in.branch_cond;
+                isbranch    <= control_in.is_branch;
+                stackop     <= control_in.stack_op;
+                int_ctl     <= control_in.int_ctl;
+            end if;
 
-    -- [79:48] StoreData, [47:16] Result, [15:14] VecAddr,
-    -- [13:11] Rdst, [10:0] downstream control.
-    payload_in <= store_data_in & result_in & vec_addr_in & rdst_in & control_in_bus;
-    flush_or_kill <= flush or kill;
-
-    EX1_EX2_REG : entity work.pipe_reg
-        generic map (WIDTH => 80)
-        port map (
-            clk => clk, rst => rst, en => enable, flush => flush_or_kill,
-            d => payload_in, q => payload_out
-        );
-
-    store_data_out <= payload_out(79 downto 48);
-    result_out     <= payload_out(47 downto 16);
-    vec_addr_out   <= payload_out(15 downto 14);
-    rdst_out       <= payload_out(13 downto 11);
-
-    control_out.reg_write   <= payload_out(10);
-    control_out.mem_read    <= payload_out(9);
-    control_out.mem_write   <= payload_out(8);
-    control_out.stack_op    <= payload_out(7 downto 6);
-    control_out.is_branch   <= payload_out(5);
-    control_out.branch_cond <= payload_out(4 downto 3);
-    control_out.int_ctl     <= payload_out(2 downto 1);
-    control_out.halt        <= payload_out(0);
+            if rst = '1' or flush = '1' then
+                pcn_out        <= (others => '0');
+                ALU_result_out <= (others => '0');
+                CCR_out        <= (others => '0');
+                rsrc1_out      <= (others => '0');
+                rsrc2_out      <= (others => '0');
+                rdst_out       <= (others => '0');
+                imm_out        <= (others => '0');
+            elsif enable = '1' then
+                pcn_out        <= pcn_in;
+                ALU_result_out <= ALU_result_in;
+                CCR_out        <= CCR_in;
+                rsrc1_out      <= rsrc1_in;
+                rsrc2_out      <= rsrc2_in;
+                rdst_out       <= rdst_in;
+                imm_out        <= imm_in;
+            end if;
+        end if;
+    end process;
 end architecture structural;

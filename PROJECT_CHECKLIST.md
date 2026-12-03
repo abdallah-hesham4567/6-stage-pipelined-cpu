@@ -24,6 +24,7 @@
 - [ ] `src/wb_stage.vhd`
 - [ ] `src/pipeline_regs.vhd`
 - [ ] `src/processor_top.vhd`
+- [ ] `NOP for cpu_pkg`
 
 ## `tb/` & `sim/`
 - [x] `tb/fetch_stage_tb.vhd`

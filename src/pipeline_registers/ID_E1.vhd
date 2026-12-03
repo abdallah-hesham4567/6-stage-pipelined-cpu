@@ -17,7 +17,6 @@ entity ID_E1 is
         rdst_in    : in std_logic_vector(2 downto 0);
         imm_in     : in std_logic_vector(15 downto 0);
         pcn_in     : in std_logic_vector(11 downto 0);
-        rdst_in    : in std_logic_vector(2 downto 0);
         
 
         control_out : out e1_e2_t;
@@ -34,74 +33,55 @@ entity ID_E1 is
 end entity ID_E1;
 
 architecture structural of ID_E1 is
-    signal control_in_bus : std_logic_vector(20 downto 0);
-    signal payload_in     : std_logic_vector(31 downto 0);
-    signal payload_out    : std_logic_vector(31 downto 0);
-    signal wait_reg       : std_logic_vector(0 downto 0);
-    signal wait_in_bus    : std_logic_vector(0 downto 0);
-    signal imm_reg        : std_logic_vector(15 downto 0);
-    signal pcn_reg        : std_logic_vector(11 downto 0);
 begin
-    control_in_bus <= control_in.alu_op & control_in.b_sel & control_in.SelPcn &
-                      control_in.flag_ctl & control_in.reg_write & control_in.mem_read &
-                      control_in.mem_write & control_in.stack_op & control_in.is_branch &
-                      control_in.branch_cond & control_in.out_en & control_in.int_ctl &
-                      control_in.halt & control_in.t_write;
+    process (clk)
+    begin
+        if rising_edge(clk) then
+            if rst = '1' or flush = '1' then
+                control_out <= (
+                    reg_write => '0', mem_read => '0', mem_write => '0',
+                    wb_sel => '0', SelPcn => '0', stack_op => STACK_NONE,
+                    is_branch => '0', branch_cond => COND_UNCOND,
+                    int_ctl => INT_NONE, halt => '0'
+                );
+                ALUOp     <= ALU_PASS;
+                b_sel     <= BSEL_R2;
+                OUT_En    <= '0';
+                TWrite    <= '0';
+                rdst_out  <= (others => '0');
+                rsrc1_out <= (others => '0');
+                rsrc2_out <= (others => '0');
+                pcn_out   <= (others => '0');
+                imm_out   <= (others => '0');
+            else
+                if enable = '1' then
+                    control_out <= (
+                        reg_write => control_in.reg_write,
+                        mem_read => control_in.mem_read,
+                        mem_write => control_in.mem_write,
+                        wb_sel => control_in.wb_sel,
+                        SelPcn => control_in.SelPcn,
+                        stack_op => control_in.stack_op,
+                        is_branch => control_in.is_branch,
+                        branch_cond => control_in.branch_cond,
+                        int_ctl => control_in.int_ctl,
+                        halt => control_in.halt
+                    );
+                    ALUOp     <= control_in.alu_op;
+                    b_sel     <= control_in.b_sel;
+                    OUT_En    <= control_in.out_en;
+                    TWrite    <= control_in.t_write;
+                    rdst_out  <= rdst_in;
+                    rsrc1_out <= rsrc1_in;
+                    rsrc2_out <= rsrc2_in;
+                    pcn_out   <= pcn_in;
+                end if;
 
-    -- Main D/E1 payload: controls[31:11], Rdst[10:8], Rsrc1[7:5],
-    -- Rsrc2[4:2], VecAddr[1:0].
-    payload_in <= control_in_bus & rdst_in & rsrc1_in & rsrc2_in & vec_addr_in;
-    wait_in_bus(0) <= wait_in;
-
-    ID_EX1_MAIN : entity work.pipe_reg
-        generic map (WIDTH => 32)
-        port map (
-            clk => clk, rst => rst, en => enable, flush => flush,
-            d => payload_in, q => payload_out
-        );
-
-    -- These fields have independent enables in the schematic.
-    ID_EX1_IMMEDIATE : entity work.pipe_reg
-        generic map (WIDTH => 16)
-        port map (
-            clk => clk, rst => rst, en => imm_en, flush => flush,
-            d => imm_in, q => imm_reg
-        );
-
-    ID_EX1_PCN : entity work.pipe_reg
-        generic map (WIDTH => 12)
-        port map (
-            clk => clk, rst => rst, en => pcn_en, flush => flush,
-            d => pcn_in, q => pcn_reg
-        );
-
-    ID_EX1_WAIT : entity work.pipe_reg
-        generic map (WIDTH => 1)
-        port map (
-            clk => clk, rst => rst, en => wait_en, flush => flush,
-            d => wait_in_bus, q => wait_reg
-        );
-
-    ALUOp        <= payload_out(31 downto 29);
-    b_sel        <= payload_out(28 downto 27);
-    SelPcn       <= payload_out(26);
-    flag_ctl     <= payload_out(25 downto 24);
-    OUT_En       <= payload_out(15);
-    rdst_out     <= payload_out(10 downto 8);
-    rsrc1_out    <= payload_out(7 downto 5);
-    rsrc2_out    <= payload_out(4 downto 2);
-    vec_addr_out <= payload_out(1 downto 0);
-    imm_out      <= imm_reg;
-    pcn_out      <= pcn_reg;
-    wait_out     <= wait_reg(0);
-
-    control_out.reg_write   <= payload_out(23);
-    control_out.mem_read    <= payload_out(22);
-    control_out.mem_write   <= payload_out(21);
-    control_out.stack_op    <= payload_out(20 downto 19);
-    control_out.is_branch   <= payload_out(18);
-    control_out.branch_cond <= payload_out(17 downto 16);
-    control_out.int_ctl     <= payload_out(14 downto 13);
-    control_out.halt        <= payload_out(12);
-    TWrite                  <= payload_out(11);
+                -- The second instruction word can arrive while decode is held.
+                if imm_en = '1' then
+                    imm_out <= imm_in;
+                end if;
+            end if;
+        end if;
+    end process;
 end architecture structural;

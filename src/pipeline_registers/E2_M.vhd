@@ -15,7 +15,6 @@ entity E2_M is
         rsrc2_in      : in std_logic_vector(31 downto 0);
         address_in    : in std_logic_vector(11 downto 0);
         pcn_in        : in std_logic_vector(11 downto 0);
-        rdst_in       : in std_logic_vector(2 downto 0);
 
 
         control_out    : out m_wb_t;
@@ -31,33 +30,34 @@ entity E2_M is
 end entity E2_M;
 
 architecture structural of E2_M is
-    signal control_in_bus : std_logic_vector(2 downto 0);
-    signal payload_in     : std_logic_vector(81 downto 0);
-    signal payload_out    : std_logic_vector(81 downto 0);
 begin
-    control_in_bus <= control_in.reg_write & control_in.mem_read & control_in.mem_write;
-
-    -- Register the supplied control and datapath ports as authored.
-    payload_in <= store_data_in & ALU_result_in & addr_in & rdst_in & control_in_bus;
-
-    EX2_MEM_REG : entity work.pipe_reg
-        generic map (WIDTH => 82)
-        port map (
-            clk => clk, rst => rst, en => enable, flush => flush,
-            d => payload_in, q => payload_out
-        );
-
-    store_data_out <= payload_out(81 downto 50);
-    ALU_result_out <= payload_out(49 downto 18);
-    addr_out       <= payload_out(17 downto 6);
-    rdst_out       <= payload_out(5 downto 3);
-
-    control_out.reg_write <= payload_out(2);
-    control_out.mem_read  <= payload_out(1);
-    control_out.mem_write <= payload_out(0);
-    Memr <= payload_out(1);
-    Memw <= payload_out(0);
-
-    -- SelPcn and Pcn are retained as authored; they need source signals before
-    -- they can be registered here (neither is present in the entity inputs).
+    process (clk)
+    begin
+        if rising_edge(clk) then
+            if rst = '1' or flush = '1' then
+                control_out    <= (reg_write => '0', wb_sel => '0');
+                Memr           <= '0';
+                Memw           <= '0';
+                SelPcn         <= '0';
+                ALU_result_out <= (others => '0');
+                address_out    <= (others => '0');
+                store_data_out <= (others => '0');
+                Pcn            <= (others => '0');
+                rdst_out       <= (others => '0');
+            elsif enable = '1' then
+                control_out <= (
+                    reg_write => control_in.reg_write,
+                    wb_sel => control_in.wb_sel
+                );
+                Memr           <= control_in.mem_read;
+                Memw           <= control_in.mem_write;
+                SelPcn         <= control_in.SelPcn;
+                ALU_result_out <= ALU_result_in;
+                address_out    <= address_in;
+                store_data_out <= rsrc2_in;
+                Pcn            <= pcn_in;
+                rdst_out       <= rdst_in;
+            end if;
+        end if;
+    end process;
 end architecture structural;

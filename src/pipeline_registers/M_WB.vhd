@@ -26,7 +26,7 @@ architecture structural of M_WB is
     signal payload_in     : std_logic_vector(36 downto 0);
     signal payload_out    : std_logic_vector(36 downto 0);
 begin
-    control_in_bus <= control_in.reg_write & control_in.mem_read;
+    control_in_bus <= control_in.reg_write & control_in.wb_sel;
 
     -- [36:5] Result, [4:2] Rdst, [1:0] control.
     payload_in <= ALU_result_in & rdst_in & control_in_bus;
@@ -42,5 +42,5 @@ begin
     rdst_out   <= payload_out(4 downto 2);
 
     reg_write_out <= payload_out(1);
-    mem_read_out  <= payload_out(0);
+    mem_read_out  <= payload_out(0); -- Selects memory data at write-back.
 end architecture structural;
