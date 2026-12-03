@@ -1,13 +1,16 @@
 # Project Files Checklist
 
+
+## is CCR std_logic or std_logic_vector (2 downto 0)
+
 ## `src/`
 - [x] `src/cpu_pkg.vhd`
 - [x] `src/fetch_stage.vhd`
 - [x] `src/interrupt_fsm.vhd`
 - [x] `src/control_unit.vhd`
-- [ ] `src/swap_fsm.vhd`
+- [x] `src/swap_fsm.vhd`
 - [ ] `src/decode_stage.vhd`
-- [ ] `src/hazard_unit.vhd`
+- [x] `src/hazard_unit.vhd`
 - [ ] `src/register_file.vhd`
 - [x] `src/alu.vhd`
 - [x] `src/ccr.vhd`
@@ -21,6 +24,7 @@
 - [ ] `src/wb_stage.vhd`
 - [ ] `src/pipeline_regs.vhd`
 - [ ] `src/processor_top.vhd`
+- [ ] `NOP for cpu_pkg`
 
 ## `tb/` & `sim/`
 - [x] `tb/fetch_stage_tb.vhd`
@@ -39,6 +43,10 @@
 - [x] `sim/control_unit_test.do`
 - [x] `tb/forwarding_unit_tb.vhd`
 - [x] `sim/forwarding_test.do`
+- [x] `tb/hazard_unit_tb.vhd`
+- [x] `sim/hazard_test.do`
+- [x] `tb/swap_fsm_tb.vhd`
+- [x] `sim/swap_test.do`
 - [ ] `tb/decode_hazard_tb.vhd`
 - [ ] `sim/decode_test.do`
 - [ ] `tb/ex1_stage_tb.vhd`
