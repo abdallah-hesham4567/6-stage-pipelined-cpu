@@ -18,10 +18,11 @@
 | `forwarding_unit.vhd` | `forwarding_unit` | **0** | ~4 | 0 | ~0b arith + 0 FFs + 6 mux/ctrl branches |
 | `hazard_unit.vhd` | `hazard_unit` | **0** | ~2 | 0 | ~0b arith + 0 FFs + 2 mux/ctrl branches |
 | `interrupt_fsm.vhd` | `interrupt_fsm` | **7** | ~11 | 0 | ~0b arith + 7 FFs + 13 mux/ctrl branches |
+| `mem_stage.vhd` | `mem_stage` | **0** | ~1 | 0 | ~0b arith + 0 FFs + 1 mux/ctrl branch |
 | `ram_memory.vhd` | `ram_memory` | **32** | ~16 | 131,072 | ~0b arith + 32 FFs + 2 mux/ctrl branches; 131,072 inferred RAM bits (array excluded from FFs/ALMs) |
 | `sp_unit.vhd` | `sp_unit` | **12** | ~14 | 0 | ~12b arith + 12 FFs + 3 mux/ctrl branches |
 | `swap_fsm.vhd` | `swap_fsm` | **1** | ~2 | 0 | ~0b arith + 1 FFs + 2 mux/ctrl branches |
-| **TOTAL (Current RTL)** | **11 modules** | **118** | **~153** | **131,072** | Cumulative across implemented stages |
+| **TOTAL (Current RTL)** | **12 modules** | **118** | **~154** | **131,072** | Cumulative across implemented stages |
 
 ## Quartus Prime Fitter Results
 - Not compiled in Quartus yet. Once compiled, re-run `python tools/resource_tracker.py` to auto-import `output_files/*.fit.summary`.
@@ -73,6 +74,10 @@
 | `pending_reg` | 1 |
 | `sync1_reg` | 1 |
 | `sync2_reg` | 1 |
+
+### `mem_stage` (`mem_stage.vhd` — 0 FFs)
+| Register Signal | Width (FFs) |
+| :--- | :---: |
 
 ### `ram_memory` (`ram_memory.vhd` — 32 FFs)
 | Register Signal | Width (FFs) |

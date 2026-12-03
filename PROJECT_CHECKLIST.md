@@ -51,8 +51,8 @@
 - [ ] `sim/decode_test.do`
 - [ ] `tb/ex1_stage_tb.vhd`
 - [ ] `sim/ex1_test.do`
-- [ ] `tb/ex2_mem_wb_tb.vhd`
-- [ ] `sim/mem_flow_test.do`
+- [x] `tb/ex2_mem_wb_tb.vhd`
+- [x] `sim/mem_flow_test.do`
 - [ ] `tb/processor_tb.vhd`
 - [ ] `sim/wave.do`
 
