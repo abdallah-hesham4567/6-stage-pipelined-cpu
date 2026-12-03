@@ -1,5 +1,8 @@
 # Project Files Checklist
 
+
+## is CCR std_logic or std_logic_vector (2 downto 0)
+
 ## `src/`
 - [x] `src/cpu_pkg.vhd`
 - [x] `src/fetch_stage.vhd`

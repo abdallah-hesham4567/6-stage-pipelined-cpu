@@ -9,7 +9,7 @@ entity pipe_reg is
         en  : in std_logic;
         flush : in std_logic;
         d : in std_logic_vector(WIDTH-1 downto 0);
-        q : out std_logic_vector(WIDTH-1 downto 0);
+        q : out std_logic_vector(WIDTH-1 downto 0)
     );
 end entity;
 
@@ -19,12 +19,12 @@ begin
     begin
         if rising_edge(clk) then 
             if rst = '1' then 
-                q <= (others => 0);
+                q <= (others => '0');
             elsif flush = '1' then 
-                q <= (others => 0);
+                q <= (others => '0');
             elsif en = '1' then 
                 q <= d;
             end if;
         end if;
-    end process
-end architecture
+    end process;
+end architecture;
