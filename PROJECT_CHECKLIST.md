@@ -17,7 +17,7 @@
 - [x] `src/sp_unit.vhd`
 - [ ] `src/ex2_stage.vhd`
 - [x] `src/ram_memory.vhd`
-- [ ] `src/mem_stage.vhd`
+- [x] `src/mem_stage.vhd`
 - [ ] `src/wb_stage.vhd`
 - [ ] `src/pipeline_regs.vhd`
 - [ ] `src/processor_top.vhd`
