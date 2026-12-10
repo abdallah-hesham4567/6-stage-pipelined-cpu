@@ -101,6 +101,7 @@ package cpu_pkg is
         reg_write   : std_logic;
         mem_read    : std_logic;
         mem_write   : std_logic;
+        wb_sel      : std_logic;
         stack_op    : std_logic_vector(1 downto 0);
         is_branch   : std_logic;
         branch_cond : std_logic_vector(1 downto 0);
@@ -108,8 +109,34 @@ package cpu_pkg is
         int_ctl     : std_logic_vector(1 downto 0);
         halt        : std_logic;
         t_write     : std_logic;
+
     end record;
 
+    subtype id_e1_t is control_signals_t;
+
+    type e1_e2_t is record
+        reg_write   : std_logic;
+        mem_read    : std_logic;
+        mem_write   : std_logic;
+        wb_sel      : std_logic;
+        SelPcn      : std_logic;
+        stack_op    : std_logic_vector(1 downto 0);
+        is_branch   : std_logic;
+        branch_cond : std_logic_vector(1 downto 0);
+        int_ctl     : std_logic_vector(1 downto 0);
+        halt        : std_logic;
+    end record;
+    type e2_m_t is record
+        SelPcn      : std_logic;
+        reg_write   : std_logic;
+        mem_read    : std_logic;
+        mem_write   : std_logic;
+        wb_sel      : std_logic;
+    end record;
+    type m_wb_t is record
+        reg_write   : std_logic;
+        wb_sel      : std_logic;
+    end record;
 
     constant NOP_CTRL : control_signals_t := (
         alu_op      => ALU_PASS,
@@ -119,6 +146,7 @@ package cpu_pkg is
         reg_write   => '0',
         mem_read    => '0',
         mem_write   => '0',
+        wb_sel      => '0',
         stack_op    => STACK_NONE,
         is_branch   => '0',
         branch_cond => COND_UNCOND,
@@ -127,37 +155,4 @@ package cpu_pkg is
         halt        => '0',
         t_write     => '0'
     );
-
-    subtype id_e1_t is control_signals_t;
-
-    type e1_e2_t is record
-        SelPcn      : std_logic;
-        flag_ctl    : std_logic_vector(1 downto 0);
-        reg_write   : std_logic;
-        mem_read    : std_logic;
-        mem_write   : std_logic;
-        is_branch   : std_logic;
-        branch_cond : std_logic_vector(1 downto 0);
-        int_ctl     : std_logic_vector(1 downto 0);
-        halt        : std_logic;
-        t_write     : std_logic;
-    end record;
-    type e2_m_t is record 
-        flag_ctl    : std_logic_vector(1 downto 0);
-        reg_write   : std_logic;
-        branch_cond : std_logic_vector(1 downto 0);
-        int_ctl     : std_logic_vector(1 downto 0);
-        halt        : std_logic;
-        t_write     : std_logic;
-    end record;
-    type m_wb_t is record
-        flag_ctl    : std_logic_vector(1 downto 0);
-        reg_write   : std_logic;
-        branch_cond : std_logic_vector(1 downto 0);
-        int_ctl     : std_logic_vector(1 downto 0);
-        halt        : std_logic;
-        t_write     : std_logic;
-    end record;
-
-
 end package cpu_pkg;

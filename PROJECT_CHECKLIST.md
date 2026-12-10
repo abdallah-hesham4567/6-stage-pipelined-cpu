@@ -1,5 +1,8 @@
 # Project Files Checklist
 
+
+## is CCR std_logic or std_logic_vector (2 downto 0)
+
 ## `src/`
 - [x] `src/cpu_pkg.vhd`
 - [x] `src/fetch_stage.vhd`
@@ -17,10 +20,11 @@
 - [x] `src/sp_unit.vhd`
 - [ ] `src/ex2_stage.vhd`
 - [x] `src/ram_memory.vhd`
-- [ ] `src/mem_stage.vhd`
+- [x] `src/mem_stage.vhd`
 - [ ] `src/wb_stage.vhd`
 - [ ] `src/pipeline_regs.vhd`
 - [ ] `src/processor_top.vhd`
+- [ ] `NOP for cpu_pkg`
 
 ## `tb/` & `sim/`
 - [x] `tb/fetch_stage_tb.vhd`
@@ -49,8 +53,8 @@
 - [ ] `sim/decode_test.do`
 - [ ] `tb/ex1_stage_tb.vhd`
 - [ ] `sim/ex1_test.do`
-- [ ] `tb/ex2_mem_wb_tb.vhd`
-- [ ] `sim/mem_flow_test.do`
+- [x] `tb/ex2_mem_wb_tb.vhd`
+- [x] `sim/mem_flow_test.do`
 - [ ] `tb/processor_tb.vhd`
 - [ ] `sim/wave.do`
 
