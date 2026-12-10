@@ -8,7 +8,7 @@
 - [x] `src/swap_fsm.vhd`
 - [ ] `src/decode_stage.vhd`
 - [x] `src/hazard_unit.vhd`
-- [ ] `src/register_file.vhd`
+- [x] `src/register_file.vhd`
 - [x] `src/alu.vhd`
 - [x] `src/ccr.vhd`
 - [x] `src/forwarding_unit.vhd`
@@ -33,6 +33,8 @@
 - [x] `sim/sp_unit_test.do`
 - [x] `tb/ram_memory_tb.vhd`
 - [x] `sim/ram_memory_test.do`
+- [x] `tb/register_file_tb.vhd`
+- [x] `sim/register_file_test.do`
 - [x] `tb/alu_tb.vhd`
 - [x] `sim/alu_test.do`
 - [x] `tb/control_unit_tb.vhd`
