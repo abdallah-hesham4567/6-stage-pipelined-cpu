@@ -25,6 +25,8 @@ end entity sp_unit;
 
 architecture rtl of sp_unit is
     constant SP_INIT : std_logic_vector(ADDR_WIDTH - 1 downto 0) := (others => '1'); -- 4095 (0xFFF)
+    constant SP_ZERO : std_logic_vector(ADDR_WIDTH - 1 downto 0) := (others => '0');
+    constant SP_FULL : std_logic_vector(ADDR_WIDTH - 1 downto 0) := (others => '1');
 
     signal sp_reg       : std_logic_vector(ADDR_WIDTH - 1 downto 0) := SP_INIT;
     signal sp_delta     : signed(ADDR_WIDTH - 1 downto 0);
@@ -36,8 +38,13 @@ begin
     sp_delta     <= to_signed(-1, ADDR_WIDTH) when stack_op = STACK_PUSH else to_signed(1, ADDR_WIDTH);
     sp_adder_out <= std_logic_vector(unsigned(sp_reg) + unsigned(sp_delta));
 
-    -- Dedicated FF clock-enable avoids a 12-bit hold mux
-    sp_en <= '1' when (stack_op = STACK_PUSH or stack_op = STACK_POP) else '0';
+    -- Block operations that would cross the 4096-word RAM boundaries.
+    -- PUSH cannot proceed below address 0x000.
+    -- POP cannot proceed above the reset stack position 0xFFF.
+    sp_en <= '1' when
+             (stack_op = STACK_PUSH and sp_reg /= SP_ZERO) or
+             (stack_op = STACK_POP and sp_reg /= SP_FULL)
+             else '0';
 
     process(clk, reset_in)
     begin

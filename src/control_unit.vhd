@@ -108,6 +108,7 @@ begin
             when OP_POP =>
                 c.mem_read  := '1';
                 c.reg_write := '1';
+                c.wb_sel    := '1';
                 c.stack_op  := STACK_POP;
 
             when OP_RET =>
@@ -153,6 +154,7 @@ begin
                 c.b_sel     := BSEL_IMM;
                 c.mem_read  := '1';
                 c.reg_write := '1';
+                c.wb_sel    := '1';
 
             when OP_STD =>
                 c.alu_op    := opcode(2 downto 0); -- ALU_ADD (Rsrc2 + offset)
