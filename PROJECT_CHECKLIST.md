@@ -15,7 +15,7 @@
 - [x] `src/alu.vhd`
 - [x] `src/ccr.vhd`
 - [x] `src/forwarding_unit.vhd`
-- [ ] `src/ex1_stage.vhd`
+- [x] `src/ex1_stage.vhd`
 - [x] `src/branch_unit.vhd`
 - [x] `src/sp_unit.vhd`
 - [x] `src/ex2_stage.vhd`
@@ -53,8 +53,8 @@
 - [x] `sim/swap_test.do`
 - [x] `tb/decode_stage_tb.vhd`
 - [x] `sim/decode_test.do`
-- [ ] `tb/ex1_stage_tb.vhd`
-- [ ] `sim/ex1_test.do`
+- [x] `tb/ex1_stage_tb.vhd`
+- [x] `sim/ex1_test.do`
 - [x] `tb/ex2_mem_wb_tb.vhd`
 - [x] `sim/mem_flow_test.do`
 - [x] `tb/wb_stage_tb.vhd`
