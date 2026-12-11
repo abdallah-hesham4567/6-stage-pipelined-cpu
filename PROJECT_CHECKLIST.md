@@ -18,7 +18,7 @@
 - [ ] `src/ex1_stage.vhd`
 - [x] `src/branch_unit.vhd`
 - [x] `src/sp_unit.vhd`
-- [ ] `src/ex2_stage.vhd`
+- [x] `src/ex2_stage.vhd`
 - [x] `src/ram_memory.vhd`
 - [x] `src/mem_stage.vhd`
 - [ ] `src/wb_stage.vhd`
@@ -31,6 +31,8 @@
 - [x] `sim/fetch_test.do`
 - [x] `tb/branch_unit_tb.vhd`
 - [x] `sim/branch_unit_test.do`
+- [x] `tb/ex2_stage_tb.vhd`
+- [x] `sim/ex2_stage_test.do`
 - [x] `tb/ccr_tb.vhd`
 - [x] `sim/ccr_test.do`
 - [x] `tb/sp_unit_tb.vhd`

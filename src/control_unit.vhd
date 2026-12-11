@@ -125,6 +125,7 @@ begin
 
             when OP_INT =>
                 c.mem_write       := '1';
+                c.SelPcn          := '1';
                 c.stack_op        := STACK_PUSH;
                 c.int_ctl         := INT_SW;
                 decode_stop_fetch <= '1';
@@ -171,6 +172,7 @@ begin
                 c.is_branch   := '1';
                 c.branch_cond := opcode(1 downto 0); -- COND_UNCOND
                 c.mem_write   := '1';
+                c.SelPcn      := '1';
                 c.stack_op    := STACK_PUSH;
                 br_in_id      <= '1';
 
