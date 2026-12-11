@@ -1,8 +1,7 @@
 --------------------------------------------------------------------------------
 -- Testbench: ex2_mem_wb_tb
 -- Description: Self-checking test for mem_stage with the shared RAM interface.
---              WB is represented by observing the direct RAM q path plus the
---              MEM/WB result/control outputs; a wb_stage entity is not present.
+--              Write-back mux behavior is covered separately by wb_stage_tb.
 --------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;

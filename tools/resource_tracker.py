@@ -217,6 +217,13 @@ def main() -> None:
         widths = parse_signal_widths(clean, consts)
         clocked = extract_clocked_signals(clean)
         memory_signals, memory_bits = parse_inferred_memories(clean, consts)
+        # The register file array has asynchronous reset and two asynchronous
+        # read ports, so it is implemented in logic registers rather than M10K.
+        # Count its full storage width as FFs instead of inferred RAM bits.
+        if vf.stem.lower() == "register_file":
+            memory_signals.clear()
+            memory_bits = 0
+            widths["registers"] = (2 ** consts["REG_ADDR_W"]) * consts["DATA_WIDTH"]
         # Array storage maps to embedded RAM, not individual fabric flip-flops.
         clocked -= memory_signals
         reg_details = sorted([(sig, widths.get(sig, 1)) for sig in clocked], key=lambda x: (-x[1], x[0]))

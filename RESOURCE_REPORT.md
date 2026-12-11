@@ -1,6 +1,6 @@
 # FPGA Resource Utilization Tracker (Cyclone V: `5CSEMA5F31C6`)
 
-*Resource estimate snapshot reviewed on 2026-12-11. The EX2 row and totals were updated from the `resource_tracker.py` heuristic; Quartus fitter values are not available yet.*
+*Resource estimate snapshot reviewed on 2026-12-11 using the `resource_tracker.py` heuristic; register-file storage is counted as flip-flops because it has asynchronous reset and read ports. Quartus fitter values are not available yet.*
 
 > [!NOTE]
 > **Total Flip-Flops (Registers)** count clocked scalar/vector registers; declared RAM arrays are reported separately as inferred RAM bits.
@@ -14,6 +14,7 @@
 | `branch_unit.vhd` | `branch_unit` | **0** | ~5 | 0 | ~0b arith + 0 FFs + 7 mux/ctrl branches |
 | `ccr.vhd` | `ccr` | **6** | ~10 | 0 | ~0b arith + 6 FFs + 12 mux/ctrl branches |
 | `control_unit.vhd` | `control_unit` | **0** | ~16 | 0 | ~0b arith + 0 FFs + 26 mux/ctrl branches |
+| `decode_stage.vhd` | `decode_stage` | **0** | ~1 | 0 | ~0b arith + 0 FFs + 0 mux/ctrl branches |
 | `ex2_stage.vhd` | `ex2_stage` | **0** | ~30 | 0 | ~44b arith + 0 FFs + 9 mux/ctrl branches; excludes separately listed branch_unit and sp_unit instances |
 | `fetch_stage.vhd` | `fetch_stage` | **60** | ~43 | 0 | ~12b arith + 60 FFs + 15 mux/ctrl branches |
 | `forwarding_unit.vhd` | `forwarding_unit` | **0** | ~4 | 0 | ~0b arith + 0 FFs + 6 mux/ctrl branches |
@@ -21,9 +22,11 @@
 | `interrupt_fsm.vhd` | `interrupt_fsm` | **7** | ~11 | 0 | ~0b arith + 7 FFs + 13 mux/ctrl branches |
 | `mem_stage.vhd` | `mem_stage` | **0** | ~1 | 0 | ~0b arith + 0 FFs + 1 mux/ctrl branch |
 | `ram_memory.vhd` | `ram_memory` | **32** | ~16 | 131,072 | ~0b arith + 32 FFs + 2 mux/ctrl branches; 131,072 inferred RAM bits (array excluded from FFs/ALMs) |
+| `register_file.vhd` | `register_file` | **256** | ~116 | 0 | ~0b arith + 256 FFs + 0 mux/ctrl branches |
 | `sp_unit.vhd` | `sp_unit` | **12** | ~14 | 0 | ~12b arith + 12 FFs + 3 mux/ctrl branches |
 | `swap_fsm.vhd` | `swap_fsm` | **1** | ~2 | 0 | ~0b arith + 1 FFs + 2 mux/ctrl branches |
-| **TOTAL (Current RTL)** | **13 modules** | **118** | **~184** | **131,072** | Cumulative across implemented stages |
+| `wb_stage.vhd` | `wb_stage` | **0** | ~1 | 0 | ~0b arith + 0 FFs + 1 mux/ctrl branch |
+| **TOTAL (Current RTL)** | **16 modules** | **374** | **~302** | **131,072** | Cumulative across implemented stages |
 
 ## Quartus Prime Fitter Results
 - Not compiled in Quartus yet. Once compiled, re-run `python tools/resource_tracker.py` to auto-import `output_files/*.fit.summary`.
@@ -45,6 +48,10 @@
 | `shadow_ccr_reg` | 3 |
 
 ### `control_unit` (`control_unit.vhd` — 0 FFs)
+| Register Signal | Width (FFs) |
+| :--- | :---: |
+
+### `decode_stage` (`decode_stage.vhd` — 0 FFs)
 | Register Signal | Width (FFs) |
 | :--- | :---: |
 
@@ -89,6 +96,11 @@
 | :--- | :---: |
 | `q_reg` | 32 |
 
+### `register_file` (`register_file.vhd` — 256 FFs)
+| Register Signal | Width (FFs) |
+| :--- | :---: |
+| `registers` | 256 |
+
 ### `sp_unit` (`sp_unit.vhd` — 12 FFs)
 | Register Signal | Width (FFs) |
 | :--- | :---: |
@@ -98,3 +110,7 @@
 | Register Signal | Width (FFs) |
 | :--- | :---: |
 | `swap_phase_reg` | 1 |
+
+### `wb_stage` (`wb_stage.vhd` — 0 FFs)
+| Register Signal | Width (FFs) |
+| :--- | :---: |

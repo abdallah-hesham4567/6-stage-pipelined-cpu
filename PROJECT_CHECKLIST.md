@@ -21,7 +21,7 @@
 - [x] `src/ex2_stage.vhd`
 - [x] `src/ram_memory.vhd`
 - [x] `src/mem_stage.vhd`
-- [ ] `src/wb_stage.vhd`
+- [x] `src/wb_stage.vhd` (ALU/RAM selection and register-file write interface)
 - [ ] `src/pipeline_regs.vhd`
 - [ ] `src/processor_top.vhd`
 - [ ] `NOP for cpu_pkg`
@@ -57,6 +57,8 @@
 - [ ] `sim/ex1_test.do`
 - [x] `tb/ex2_mem_wb_tb.vhd`
 - [x] `sim/mem_flow_test.do`
+- [x] `tb/wb_stage_tb.vhd`
+- [x] `sim/wb_stage_test.do`
 - [ ] `tb/processor_tb.vhd`
 - [ ] `sim/wave.do`
 
