@@ -108,6 +108,7 @@ begin
             when OP_POP =>
                 c.mem_read  := '1';
                 c.reg_write := '1';
+                c.wb_sel    := '1';
                 c.stack_op  := STACK_POP;
 
             when OP_RET =>
@@ -125,6 +126,7 @@ begin
 
             when OP_INT =>
                 c.mem_write       := '1';
+                c.SelPcn          := '1';
                 c.stack_op        := STACK_PUSH;
                 c.int_ctl         := INT_SW;
                 decode_stop_fetch <= '1';
@@ -152,6 +154,7 @@ begin
                 c.b_sel     := BSEL_IMM;
                 c.mem_read  := '1';
                 c.reg_write := '1';
+                c.wb_sel    := '1';
 
             when OP_STD =>
                 c.alu_op    := opcode(2 downto 0); -- ALU_ADD (Rsrc2 + offset)
@@ -171,6 +174,7 @@ begin
                 c.is_branch   := '1';
                 c.branch_cond := opcode(1 downto 0); -- COND_UNCOND
                 c.mem_write   := '1';
+                c.SelPcn      := '1';
                 c.stack_op    := STACK_PUSH;
                 br_in_id      <= '1';
 

@@ -1,8 +1,9 @@
 --------------------------------------------------------------------------------
 -- Testbench: ccr_tb
--- Description: Integrated self-checking testbench for ccr + branch_unit.
---   Tests Reset, Z/N-only updates (preserving C), Z/N/C updates, SETC,
---   dynamic flag clearing via branch_unit (JZ/JN/JC), and INT/RTI Shadow_CCR.
+-- Description: Comprehensive self-checking testbench for ccr + branch_unit.
+--   Covers reset, every flag control mode, taken/not-taken branches,
+--   unconditional branches, flag-clear/RTI priority, shadow save timing,
+--   and interrupt/RTI behavior.
 --------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -71,87 +72,217 @@ begin
                 wait for 1 ns;
             end loop;
         end procedure;
+
+        procedure check_ccr(expected : std_logic_vector(2 downto 0); test_name : string) is
+        begin
+            assert ccr_out = expected
+                report "FAIL " & test_name & ": CCR value mismatch"
+                severity error;
+        end procedure;
+
+        procedure check_shadow(expected : std_logic_vector(2 downto 0); test_name : string) is
+        begin
+            assert shadow_out = expected
+                report "FAIL " & test_name & ": Shadow CCR value mismatch"
+                severity error;
+        end procedure;
+
+        procedure check_branch(
+            taken_expected : std_logic;
+            clr_expected   : std_logic_vector(2 downto 0);
+            test_name      : string
+        ) is
+        begin
+            assert branch_taken = taken_expected
+                report "FAIL " & test_name & ": unexpected branch_taken"
+                severity error;
+            assert flag_clr = clr_expected
+                report "FAIL " & test_name & ": flag_clr mismatch"
+                severity error;
+        end procedure;
     begin
         report "=== TEST 1: Reset -> CCR = 000, Shadow = 000 ===" severity note;
         reset_in <= '1';
         step(1);
         reset_in <= '0';
-        assert ccr_out = "000" and shadow_out = "000"
-            report "FAIL T1: Reset must clear CCR and Shadow_CCR" severity error;
+        check_ccr("000", "T1");
+        check_shadow("000", "T1");
 
-        report "=== TEST 2: SETC (flag_ctl = 11) -> C=1, Z/N preserved ===" severity note;
+        report "=== TEST 2: FLAG_NONE ignores ALU flags ===" severity note;
+        alu_flags <= "110";
+        flag_ctl  <= FLAG_NONE;
+        step(1);
+        check_ccr("000", "T2");
+
+        report "=== TEST 3: SETC sets C and preserves Z/N ===" severity note;
+        alu_flags <= "111";
+        flag_ctl  <= FLAG_ZNC;
+        step(1);
+        flag_ctl <= FLAG_NONE;
+        check_ccr("111", "T3a");
+
         flag_ctl <= FLAG_SETC;
         step(1);
         flag_ctl <= FLAG_NONE;
-        assert ccr_out = "100" report "FAIL T2: SETC should set C=1 (100)" severity error;
+        check_ccr("111", "T3b");
 
-        report "=== TEST 3: FLAG_ZN (01) -> Z=1, N=0, C preserved (=1) ===" severity note;
-        alu_flags <= "001"; -- ALU C=0, N=0, Z=1
+        reset_in <= '1';
+        step(1);
+        reset_in <= '0';
+        alu_flags <= "001";
         flag_ctl  <= FLAG_ZN;
         step(1);
         flag_ctl  <= FLAG_NONE;
-        assert ccr_out = "101" report "FAIL T3: FLAG_ZN must preserve C=1 -> expected 101" severity error;
+        check_ccr("001", "T3c");
+        alu_flags <= "100";
+        flag_ctl  <= FLAG_SETC;
+        step(1);
+        flag_ctl <= FLAG_NONE;
+        check_ccr("101", "T3d");
 
-        report "=== TEST 4: FLAG_ZNC (10) -> Z=1, N=1, C=1 ===" severity note;
+        report "=== TEST 4: FLAG_ZN updates Z/N and preserves C ===" severity note;
+        alu_flags <= "010";
+        flag_ctl  <= FLAG_ZN;
+        step(1);
+        flag_ctl <= FLAG_NONE;
+        check_ccr("110", "T4");
+
+        report "=== TEST 5: FLAG_ZNC updates Z/N/C ===" severity note;
         alu_flags <= "111";
         flag_ctl  <= FLAG_ZNC;
         step(1);
         flag_ctl  <= FLAG_NONE;
-        assert ccr_out = "111" report "FAIL T4: FLAG_ZNC should set 111" severity error;
+        check_ccr("111", "T5");
 
-        report "=== TEST 5: Dynamic Branch Clearing (JZ -> JN -> JC) ===" severity note;
+        report "=== TEST 6: Taken conditional branches clear tested flags ===" severity note;
         -- JZ taken -> clears Z (111 -> 110)
         is_branch   <= '1';
         branch_cond <= COND_Z;
         wait for 1 ns;
-        assert branch_taken = '1' and flag_clr = "001" report "FAIL T5a: JZ should be taken" severity error;
+        check_branch('1', "001", "T6a-JZ");
         step(1);
-        assert ccr_out = "110" report "FAIL T5a: JZ must clear Z -> expected 110" severity error;
+        check_ccr("110", "T6a-JZ");
 
         -- JN taken -> clears N (110 -> 100)
         branch_cond <= COND_N;
         wait for 1 ns;
-        assert branch_taken = '1' and flag_clr = "010" report "FAIL T5b: JN should be taken" severity error;
+        check_branch('1', "010", "T6b-JN");
         step(1);
-        assert ccr_out = "100" report "FAIL T5b: JN must clear N -> expected 100" severity error;
+        check_ccr("100", "T6b-JN");
 
         -- JC taken -> clears C (100 -> 000)
         branch_cond <= COND_C;
         wait for 1 ns;
-        assert branch_taken = '1' and flag_clr = "100" report "FAIL T5c: JC should be taken" severity error;
+        check_branch('1', "100", "T6c-JC");
         step(1);
-        assert ccr_out = "000" report "FAIL T5c: JC must clear C -> expected 000" severity error;
+        check_ccr("000", "T6c-JC");
         is_branch <= '0';
 
-        report "=== TEST 6: Interrupt Save_Flags & RTI Restore ===" severity note;
-        -- Set CCR = 101 (C=1, N=0, Z=1)
+        report "=== TEST 7: Not-taken branches do not clear flags ===" severity note;
+        -- JZ is not taken while Z = 0.
+        is_branch   <= '1';
+        branch_cond <= COND_Z;
+        wait for 1 ns;
+        check_branch('0', "000", "T7a-JZ-not-taken");
+        step(1);
+        check_ccr("000", "T7a-JZ-not-taken");
+
+        -- JN is not taken while N = 0.
+        branch_cond <= COND_N;
+        wait for 1 ns;
+        check_branch('0', "000", "T7b-JN-not-taken");
+        step(1);
+
+        -- JC is not taken while C = 0.
+        branch_cond <= COND_C;
+        wait for 1 ns;
+        check_branch('0', "000", "T7c-JC-not-taken");
+        step(1);
+        is_branch <= '0';
+
+        report "=== TEST 8: Unconditional branch is taken without clearing ===" severity note;
         alu_flags <= "101";
         flag_ctl  <= FLAG_ZNC;
         step(1);
-        flag_ctl  <= FLAG_NONE;
-        assert ccr_out = "101" report "FAIL T6: Pre-INT CCR should be 101" severity error;
+        flag_ctl <= FLAG_NONE;
+
+        is_branch   <= '1';
+        branch_cond <= COND_UNCOND;
+        wait for 1 ns;
+        check_branch('1', "000", "T8");
+        step(1);
+        check_ccr("101", "T8");
+        is_branch <= '0';
+
+        report "=== TEST 9: Interrupt Save_Flags & RTI Restore ===" severity note;
+        -- Set CCR = 101 (C=1, N=0, Z=1)
+        check_ccr("101", "T9-pre-INT");
 
         -- Save flags on INT/INTR
         save_flags <= '1';
         step(1);
         save_flags <= '0';
-        assert shadow_out = "101" report "FAIL T6: Shadow_CCR must capture 101" severity error;
+        check_shadow("101", "T9-save");
 
         -- Inside ISR: ALU overwrites CCR to 010
         alu_flags <= "010";
         flag_ctl  <= FLAG_ZNC;
         step(1);
         flag_ctl  <= FLAG_NONE;
-        assert ccr_out = "010" and shadow_out = "101"
-            report "FAIL T6: ISR changed CCR to 010 while Shadow stays 101" severity error;
+        check_ccr("010", "T9-ISR");
+        check_shadow("101", "T9-ISR-shadow");
 
         -- RTI restores Shadow_CCR -> CCR = 101
         rti_e2 <= '1';
         step(1);
         rti_e2 <= '0';
-        assert ccr_out = "101" report "FAIL T6: RTI must restore CCR to 101" severity error;
+        check_ccr("101", "T9-RTI");
+        check_shadow("101", "T9-RTI-shadow");
 
-        report "=== ALL CCR + BRANCH INTEGRATION TESTS PASSED! ===" severity note;
+        report "=== TEST 10: Save captures old CCR on same clock edge ===" severity note;
+        alu_flags  <= "011";
+        flag_ctl   <= FLAG_ZNC;
+        save_flags <= '1';
+        step(1);
+        save_flags <= '0';
+        flag_ctl   <= FLAG_NONE;
+        check_ccr("011", "T10-CCR");
+        check_shadow("101", "T10-shadow-old-CCR");
+
+        report "=== TEST 11: RTI has priority over ALU and branch clear ===" severity note;
+        rti_e2      <= '1';
+        alu_flags   <= "111";
+        flag_ctl    <= FLAG_ZNC;
+        is_branch   <= '1';
+        branch_cond <= COND_Z;
+        wait for 1 ns;
+        check_branch('1', "001", "T11-RTI-branch");
+        step(1);
+        rti_e2    <= '0';
+        flag_ctl  <= FLAG_NONE;
+        is_branch <= '0';
+        check_ccr("101", "T11-RTI-priority");
+
+        report "=== TEST 12: Reset also clears saved shadow CCR ===" severity note;
+        reset_in <= '1';
+        step(1);
+        reset_in <= '0';
+        check_ccr("000", "T12-reset-CCR");
+        check_shadow("000", "T12-reset-shadow");
+
+        report "=== TEST 13: is_branch=0 suppresses all branch clears ===" severity note;
+        alu_flags <= "111";
+        flag_ctl  <= FLAG_ZNC;
+        step(1);
+        flag_ctl    <= FLAG_NONE;
+        is_branch   <= '0';
+        branch_cond <= COND_C;
+        wait for 1 ns;
+        check_branch('0', "000", "T13");
+        step(1);
+        check_ccr("111", "T13");
+
+        report "=== ALL 13 CCR + BRANCH TESTS PASSED! ===" severity note;
         sim_done <= true;
         wait;
     end process;

@@ -94,6 +94,27 @@ begin
         reset_in <= '0';
         assert sp_out = x"FFF" report "FAIL T5: Reset must restore SP to 0xFFF" severity error;
 
+        report "=== TEST 6: Boundary Protection (No 0xFFF/0x000 Wrap) ===" severity note;
+        stack_op <= STACK_POP;
+        step(1);
+        assert sp_out = x"FFF"
+            report "FAIL T6a: POP at 0xFFF must not wrap to 0x000" severity error;
+
+        stack_op <= STACK_PUSH;
+        step(4095);
+        assert sp_out = x"000"
+            report "FAIL T6b: PUSH sequence must reach 0x000" severity error;
+
+        stack_op <= STACK_PUSH;
+        step(1);
+        assert sp_out = x"000"
+            report "FAIL T6c: PUSH at 0x000 must be blocked" severity error;
+
+        stack_op <= STACK_NONE;
+        reset_in <= '1';
+        step(1);
+        reset_in <= '0';
+
         report "=== ALL SP UNIT TESTS PASSED SUCCESSFULLY! ===" severity note;
         sim_done <= true;
         wait;

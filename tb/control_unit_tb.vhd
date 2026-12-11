@@ -167,7 +167,7 @@ begin
         assert ctrl.mem_write = '1' and ctrl.stack_op = STACK_PUSH report "FAIL PUSH" severity error;
 
         opcode <= OP_POP; wait for 5 ns;
-        assert ctrl.mem_read = '1' and ctrl.reg_write = '1' and ctrl.stack_op = STACK_POP
+        assert ctrl.mem_read = '1' and ctrl.reg_write = '1' and ctrl.wb_sel = '1' and ctrl.stack_op = STACK_POP
             report "FAIL POP" severity error;
 
         opcode <= OP_RET; wait for 5 ns;
@@ -179,7 +179,8 @@ begin
             report "FAIL RTI" severity error;
 
         opcode <= OP_INT; wait for 5 ns;
-        assert ctrl.int_ctl = INT_SW and ctrl.mem_write = '1' and ctrl.stack_op = STACK_PUSH and decode_stop_fetch = '1'
+        assert ctrl.int_ctl = INT_SW and ctrl.mem_write = '1' and ctrl.SelPcn = '1'
+               and ctrl.stack_op = STACK_PUSH and decode_stop_fetch = '1'
             report "FAIL INT" severity error;
 
         -- 2-word instructions: IADD, SHL, SHR, LDM, LDD, STD
@@ -198,7 +199,7 @@ begin
             report "FAIL LDM" severity error;
 
         opcode <= OP_LDD; wait for 5 ns;
-        assert is_two_word = '1' and ctrl.alu_op = ALU_ADD and ctrl.mem_read = '1' and ctrl.reg_write = '1'
+        assert is_two_word = '1' and ctrl.alu_op = ALU_ADD and ctrl.mem_read = '1' and ctrl.reg_write = '1' and ctrl.wb_sel = '1'
             report "FAIL LDD" severity error;
 
         opcode <= OP_STD; wait for 5 ns;
@@ -230,7 +231,8 @@ begin
         assert ccr_out = "000" report "FAIL JC cleared C in CCR" severity error;
 
         opcode <= OP_CALL; wait for 1 ns;
-        assert is_two_word = '1' and ctrl.is_branch = '1' and ctrl.mem_write = '1' and ctrl.stack_op = STACK_PUSH
+        assert is_two_word = '1' and ctrl.is_branch = '1' and ctrl.mem_write = '1'
+               and ctrl.SelPcn = '1' and ctrl.stack_op = STACK_PUSH
             report "FAIL CALL" severity error;
 
         report "=== ALL 29 OPCODES + INTEGRATED DECODE->ALU->CCR->BRANCH TESTS PASSED! ===" severity note;

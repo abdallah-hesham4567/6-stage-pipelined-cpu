@@ -9,7 +9,7 @@
 - [x] `src/interrupt_fsm.vhd`
 - [x] `src/control_unit.vhd`
 - [x] `src/swap_fsm.vhd`
-- [ ] `src/decode_stage.vhd`
+- [x] `src/decode_stage.vhd`
 - [x] `src/hazard_unit.vhd`
 - [x] `src/register_file.vhd`
 - [x] `src/alu.vhd`
@@ -49,8 +49,8 @@
 - [x] `sim/hazard_test.do`
 - [x] `tb/swap_fsm_tb.vhd`
 - [x] `sim/swap_test.do`
-- [ ] `tb/decode_hazard_tb.vhd`
-- [ ] `sim/decode_test.do`
+- [x] `tb/decode_stage_tb.vhd`
+- [x] `sim/decode_test.do`
 - [ ] `tb/ex1_stage_tb.vhd`
 - [ ] `sim/ex1_test.do`
 - [x] `tb/ex2_mem_wb_tb.vhd`
