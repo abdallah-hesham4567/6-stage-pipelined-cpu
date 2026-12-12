@@ -42,8 +42,8 @@
 ### 👤 Hussien — Execution Datapath, ALU & Forwarding
 * **General Purpose Register File (`register_file.vhd`):**
   * 8 general-purpose 32-bit registers (`R0` – `R7`).
-  * 2 asynchronous/synchronous read ports (`Rsrc1`, `Rsrc2`), 1 synchronous write port (`Rdst`, `WriteData`, `RegWrite`).
-  * Reset state initializes registers cleanly to zero.
+  * 2 asynchronous read ports (`Rsrc1`, `Rsrc2`) and 1 rising-edge synchronous write port (`Rdst`, `WriteData`, `RegWrite`).
+  * Active-high reset initializes all registers to zero; `R0` is a writable general-purpose register.
 * **32-Bit Arithmetic Logic Unit (`alu.vhd`):**
   * Implements all 8 operations mapped directly by opcode bits `2:0`:
     * `000`: `PASS` (passes operand B)
