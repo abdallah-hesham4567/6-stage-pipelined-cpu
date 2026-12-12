@@ -6,7 +6,8 @@ use work.cpu_pkg.all;
 entity processor_top is
     generic (
         PROGRAM_FILE  : string := "";
-        RAM_INIT_FILE : string := ""
+        RAM_INIT_FILE : string := "";
+        DYNAMIC_BRANCH_PREDICTION : boolean := false
     );
     port (
         clk       : in  std_logic;
@@ -55,6 +56,8 @@ architecture structural of processor_top is
     signal e2_branch_cond : std_logic_vector(2 downto 0);
     signal e2_registered_control, ex2_control, mem_control : e2_m_t;
     signal branch_taken, e2_return, rti_e2, save_flags : std_logic;
+    signal branch_redirect, train_branch, if_id_pred_taken : std_logic;
+    signal redirect_target : address_t;
 
     signal mem_valid, mem_return, mem_rti, mem_sw_int, mem_vector_index : std_logic;
     signal mem_dst, mem_output_dst, wb_input_dst, wb_dst : register_t;
@@ -128,6 +131,39 @@ begin
                  when e2_control.stack_op = STACK_POP else '0';
     pc_load <= wb_return or sw_vector_loaded;
 
+    dynamic_prediction : if DYNAMIC_BRANCH_PREDICTION generate
+        signal e1_pred_taken, e2_pred_taken : std_logic;
+    begin
+        train_branch <= e2_valid and e2_control.is_branch
+                        when e2_control.branch_cond /= COND_UNCOND else '0';
+        branch_redirect <= e2_valid and e2_control.is_branch and
+                           (branch_taken xor e2_pred_taken);
+        redirect_target <= branch_target when branch_taken = '1' else e2_pcn;
+
+        process (clk)
+        begin
+            if rising_edge(clk) then
+                if reset_in = '1' or flush = '1' or id_advance = '1' then
+                    e1_pred_taken <= '0';
+                elsif immediate_capture = '1' then
+                    e1_pred_taken <= if_id_pred_taken;
+                end if;
+
+                if reset_in = '1' or bubble = '1' then
+                    e2_pred_taken <= '0';
+                else
+                    e2_pred_taken <= e1_pred_taken;
+                end if;
+            end if;
+        end process;
+    end generate dynamic_prediction;
+
+    static_prediction : if not DYNAMIC_BRANCH_PREDICTION generate
+        train_branch <= '0';
+        branch_redirect <= branch_taken;
+        redirect_target <= branch_target;
+    end generate static_prediction;
+
     -- The hardware interrupt push writes during the FSM PUSH state. The
     -- following clock belongs to its vector read. Software INT writes through
     -- MEM and requests its vector after that write has reached RAM.
@@ -138,6 +174,7 @@ begin
     ram_write <= memory_write_request and not reset_in;
 
     u_fetch : entity work.fetch_stage
+        generic map (DYNAMIC_BRANCH_PREDICTION => DYNAMIC_BRANCH_PREDICTION)
         port map (
             clk => clk, reset_in => reset_in, intr_in => intr_in,
             ram_data_in => ram_data, m_mem_read => data_read, m_mem_write => memory_write_request,
@@ -145,13 +182,15 @@ begin
             stall_in => stall, swap_hold_in => swap_hold, swap_busy_in => swap_active,
             wait_in => immediate_missing,
             decode_stop_fetch => stop_fetch, br_in_flight => branch_in_flight,
-            branch_taken => branch_taken, branch_target => branch_target, halt_e2 => e2_halt,
+            branch_redirect => branch_redirect, redirect_target => redirect_target, halt_e2 => e2_halt,
             wb_pc_load => pc_load, sw_vec_rd => wb_sw_int, sw_vec_idx => wb_vector_index,
             pipe_busy => pipe_busy, rti_done => wb_rti,
             if_id_inst => if_id_word, if_id_fdvalid => if_id_valid, if_id_pcn => if_id_pcn,
             pc_out => pc, halted_out => halted,
             intr_push_en => intr_push, intr_save_flags => intr_save_flags, intr_in_isr => open,
-            ram_read_out => ram_read
+            ram_read_out => ram_read,
+            train_branch => train_branch, train_taken => branch_taken, train_pcn => e2_pcn,
+            if_id_pred_taken => if_id_pred_taken
         );
 
     u_ram : entity work.ram_memory
@@ -202,7 +241,7 @@ begin
             e2_rdst => e2_dst, e2_mem_read => e2_control.mem_read, e2_reg_write => e2_control.reg_write,
             m_rdst => mem_dst, m_mem_read => mem_control.mem_read, m_reg_write => mem_control.reg_write,
             is_swap_id => decode_swap, fd_valid_id => decode_valid, swap_phase => swap_phase,
-            wait_id => e1_wait, branch_taken => branch_taken, rti_e2 => rti_e2,
+            wait_id => e1_wait, branch_redirect => branch_redirect, rti_e2 => rti_e2,
             halt_e2 => e2_halt, halted_in => halted, stall_out => stall, swap_hold_out => swap_hold,
             bubble_e1_e2 => bubble, flush_out => flush, swap_busy_out => open, busy_out => open
         );

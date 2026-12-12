@@ -5,7 +5,7 @@
 --   * Load-Use detection: E2 or M load (mem_read & reg_write) matching E1 Rsrc1/Rsrc2
 --     when E1 is valid and not in a 2-word Wait slot.
 --   * SWAP hold: freezes PC & IF/ID on SWAP phase 0 when not flushed/stalled.
---   * FLUSH: branch_taken | rti_e2 | halt_e2 (kills F, D, E1).
+--   * FLUSH: branch_redirect | rti_e2 | halt_e2 (kills F, D, E1).
 --   * BUBBLE: flush | load_use_stall | e1_wait (kills E1/E2 control bits).
 --   * Note: Halted FF lives in fetch_stage (halted_in) to avoid duplicating FFs.
 --------------------------------------------------------------------------------
@@ -36,7 +36,7 @@ entity hazard_unit is
         wait_id       : in  std_logic;
 
         -- E2 control flow & halt status
-        branch_taken  : in  std_logic;
+        branch_redirect : in std_logic;
         rti_e2        : in  std_logic;
         halt_e2       : in  std_logic; -- Already gated by !kill in E2
         halted_in     : in  std_logic; -- From fetch_stage.halted_out
@@ -69,7 +69,7 @@ begin
     load_use_raw <= (e2_load_hit or m_load_hit) and e1_valid and (not e1_wait);
 
     -- Flush priority overrides stall & swap_hold
-    flush_i   <= branch_taken or rti_e2 or halt_e2;
+    flush_i   <= branch_redirect or rti_e2 or halt_e2;
     stall_i   <= (not flush_i) and load_use_raw;
 
     swap_busy_i <= is_swap_id and fd_valid_id and (not swap_phase);

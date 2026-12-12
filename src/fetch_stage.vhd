@@ -17,6 +17,7 @@ use ieee.numeric_std.all;
 use work.cpu_pkg.all;
 
 entity fetch_stage is
+    generic (DYNAMIC_BRANCH_PREDICTION : boolean := false);
     port (
         clk               : in  std_logic;
         reset_in          : in  std_logic;
@@ -36,8 +37,8 @@ entity fetch_stage is
         wait_in           : in  std_logic; -- 2-word instruction wait active
         decode_stop_fetch : in  std_logic; -- RET/RTI/INT/HLT decoded in ID
         br_in_flight      : in  std_logic; -- Branch/Jump/Call/Ret/Rti in ID/E1/E2
-        branch_taken      : in  std_logic; -- Branch/JMP/CALL taken in E2
-        branch_target     : in  std_logic_vector(ADDR_WIDTH - 1 downto 0);
+        branch_redirect   : in  std_logic; -- Correct the next PC after E2 resolution
+        redirect_target   : in  std_logic_vector(ADDR_WIDTH - 1 downto 0);
         halt_e2           : in  std_logic; -- Non-killed HLT in E2
         wb_pc_load        : in  std_logic; -- RET/RTI PC restore in WB
         sw_vec_rd         : in  std_logic; -- Software INT vector read request
@@ -56,7 +57,14 @@ entity fetch_stage is
         intr_push_en      : out std_logic;
         intr_save_flags   : out std_logic;
         intr_in_isr       : out std_logic;
-        ram_read_out      : out std_logic
+        ram_read_out      : out std_logic;
+
+        -- Conditional branch resolution trains Fetch. The prediction bit
+        -- accompanies the branch operand through IF/ID.
+        train_branch      : in  std_logic := '0';
+        train_taken       : in  std_logic := '0';
+        train_pcn         : in  std_logic_vector(ADDR_WIDTH - 1 downto 0) := (others => '0');
+        if_id_pred_taken  : out std_logic
     );
 end entity fetch_stage;
 
@@ -98,13 +106,14 @@ architecture rtl of fetch_stage is
     signal stop_fetch_comb   : std_logic;
     signal br_blk_comb       : std_logic;
     signal halted_blk_comb   : std_logic;
+    signal predict_taken     : std_logic;
 begin
     -- Structural / hazard status combinations
     mem_busy        <= m_mem_read or m_mem_write;
-    flush_ctrl      <= branch_taken or halt_e2;
+    flush_ctrl      <= branch_redirect or halt_e2;
     hold_if_id      <= stall_in or swap_hold_in;
     stop_fetch_comb <= decode_stop_fetch or sw_stop_fetch_reg;
-    br_blk_comb     <= br_in_flight or branch_taken or stall_in;
+    br_blk_comb     <= br_in_flight or branch_redirect or stall_in;
     halted_blk_comb <= halted_reg or halt_e2;
 
     -- Interrupt & Reset FSM instance
@@ -140,6 +149,82 @@ begin
     any_pc_load    <= fsm_pc_load or wb_pc_load;
     any_stop_fetch <= fsm_stop_fetch or stop_fetch_comb or halted_reg;
 
+    dynamic_prediction : if DYNAMIC_BRANCH_PREDICTION generate
+        subtype counter_t is unsigned(1 downto 0);
+        -- Index by the low four bits of PC after the operand word.
+        type counter_table_t is array (0 to 15) of counter_t;
+        type branch_kind_t is (NOT_BRANCH, CONDITIONAL_BRANCH, UNCONDITIONAL_BRANCH);
+        signal counters          : counter_table_t;
+        signal pending_branch    : branch_kind_t;
+        signal operand_pending   : std_logic;
+        signal accept_fetch_word : std_logic;
+    begin
+        accept_fetch_word <= fdvalid_ram_reg and not hold_if_id and
+                             not any_stop_fetch and not intr_accept and
+                             not flush_ctrl and not any_pc_load;
+
+        -- While the operand is on RAM's output, pc_reg still holds the
+        -- sequential address after both words, even if MEM now owns RAM.
+        predict_taken <= '1' when accept_fetch_word = '1' and operand_pending = '1' and
+            (pending_branch = UNCONDITIONAL_BRANCH or
+             (pending_branch = CONDITIONAL_BRANCH and
+              counters(to_integer(unsigned(pc_reg(3 downto 0))))(1) = '1')) else '0';
+
+        process(clk, reset_in)
+        begin
+            if reset_in = '1' then
+                pending_branch <= NOT_BRANCH;
+                operand_pending <= '0';
+                if_id_pred_taken <= '0';
+            elsif rising_edge(clk) then
+                if flush_ctrl = '1' or any_pc_load = '1' then
+                    pending_branch <= NOT_BRANCH;
+                    operand_pending <= '0';
+                    if_id_pred_taken <= '0';
+                elsif if_id_en = '1' then
+                    if_id_pred_taken <= predict_taken;
+                    if accept_fetch_word = '1' then
+                        pending_branch <= NOT_BRANCH;
+                        operand_pending <= '0';
+                        if operand_pending = '0' then
+                            operand_pending <= ram_data_in(31);
+                            case ram_data_in(31 downto 26) is
+                                when OP_JZ | OP_JN | OP_JC =>
+                                    pending_branch <= CONDITIONAL_BRANCH;
+                                when OP_JMP | OP_CALL =>
+                                    pending_branch <= UNCONDITIONAL_BRANCH;
+                                when others =>
+                                    null;
+                            end case;
+                        end if;
+                    end if;
+                end if;
+            end if;
+        end process;
+
+        process(clk, reset_in)
+            variable index : natural range counters'range;
+        begin
+            if reset_in = '1' then
+                counters <= (others => "01");
+            elsif rising_edge(clk) then
+                if train_branch = '1' then
+                    index := to_integer(unsigned(train_pcn(3 downto 0)));
+                    if train_taken = '1' and counters(index) < "11" then
+                        counters(index) <= counters(index) + 1;
+                    elsif train_taken = '0' and counters(index) > "00" then
+                        counters(index) <= counters(index) - 1;
+                    end if;
+                end if;
+            end if;
+        end process;
+    end generate dynamic_prediction;
+
+    static_prediction : if not DYNAMIC_BRANCH_PREDICTION generate
+        predict_taken <= '0';
+        if_id_pred_taken <= '0';
+    end generate static_prediction;
+
     -- RAM Address Mux (Priority: M-stage > Vector Read > PC)
     mem_addr_out <= m_mem_addr when mem_busy = '1' else
                     ("0000000000" & any_vec_addr) when any_vec_rd = '1' else
@@ -160,9 +245,9 @@ begin
     pc_adder_out <= std_logic_vector(unsigned(pc_reg) + unsigned(pc_delta));
 
     -- Next PC & FDvalid_ram logic (Priority order prevents hazards/races)
-    process(reset_in, any_pc_load, ram_data_in, branch_taken, branch_target,
+    process(reset_in, any_pc_load, ram_data_in, branch_redirect, redirect_target,
             halt_e2, intr_accept, any_stop_fetch, hold_if_id, mem_busy,
-            pc_reg, pc_adder_out, fdvalid_ram_reg, replay_ram_word)
+            pc_reg, pc_adder_out, fdvalid_ram_reg, replay_ram_word, predict_taken)
     begin
         -- Defaults
         pc_next          <= pc_reg;
@@ -176,9 +261,9 @@ begin
             -- Load target PC from RAM output (Reset M[0], INTR M[1], RET/RTI, INT M[2/3])
             pc_next          <= ram_data_in(ADDR_WIDTH - 1 downto 0);
             fdvalid_ram_next <= '0';
-        elsif branch_taken = '1' then
-            -- Taken branch/JMP/CALL in E2 overrides everything younger
-            pc_next          <= branch_target;
+        elsif branch_redirect = '1' then
+            -- A correction from E2 overrides younger work.
+            pc_next          <= redirect_target;
             fdvalid_ram_next <= '0';
         elsif halt_e2 = '1' then
             -- HLT reached E2: stop fetching immediately
@@ -204,6 +289,9 @@ begin
                 pc_next <= pc_reg;
             end if;
             fdvalid_ram_next <= '0';
+        elsif predict_taken = '1' then
+            -- Keep the operand entering IF/ID and issue the target next.
+            pc_next          <= ram_data_in(ADDR_WIDTH - 1 downto 0);
         elsif mem_busy = '1' then
             -- Structural hazard: M-stage uses single-port RAM; Fetch idles 1 cycle
             pc_next          <= pc_reg;
@@ -232,13 +320,13 @@ begin
         elsif rising_edge(clk) then
             pc_reg <= pc_next;
 
-            -- Halt latch stays set until reset (unless branch_taken flushed HLT, handled by caller via halt_e2)
+            -- Halt latch stays set until reset.
             if halt_e2 = '1' then
                 halted_reg <= '1';
             end if;
 
             -- Hold fetch across RET/RTI/INT/HLT flight until WB loads PC or branch flushes it
-            if (branch_taken = '1' or wb_pc_load = '1') then
+            if (branch_redirect = '1' or wb_pc_load = '1') then
                 sw_stop_fetch_reg <= '0';
             elsif (decode_stop_fetch = '1' and hold_if_id = '0') then
                 sw_stop_fetch_reg <= '1';

@@ -115,8 +115,8 @@ begin
             wait_in           => wait_id,
             decode_stop_fetch => dec_stop,
             br_in_flight      => br_in_id,
-            branch_taken      => branch_taken,
-            branch_target     => x"020",
+            branch_redirect   => branch_taken,
+            redirect_target   => x"020",
             halt_e2           => halt_e2,
             wb_pc_load        => '0',
             sw_vec_rd         => '0',
@@ -130,7 +130,8 @@ begin
             halted_out        => halted_out,
             intr_push_en      => open,
             intr_save_flags   => open,
-            intr_in_isr       => open
+            intr_in_isr       => open,
+            if_id_pred_taken  => open
         );
 
     u_ctrl : entity work.control_unit
@@ -169,7 +170,7 @@ begin
             fd_valid_id   => if_id_fdvalid,
             swap_phase    => swap_phase,
             wait_id       => wait_id,
-            branch_taken  => branch_taken,
+            branch_redirect => branch_taken,
             rti_e2        => rti_e2,
             halt_e2       => halt_e2,
             halted_in     => halted_out,

@@ -3,7 +3,10 @@ use ieee.std_logic_1164.all;
 use work.cpu_pkg.all;
 
 entity processor_tb is
-    generic (PROGRAM_FILE : string := "sim/processor_program.hex");
+    generic (
+        PROGRAM_FILE : string := "sim/processor_program.hex";
+        DYNAMIC_BRANCH_PREDICTION : boolean := false
+    );
 end entity processor_tb;
 
 architecture simulation of processor_tb is
@@ -24,7 +27,10 @@ begin
     clk <= not clk after CLOCK_PERIOD / 2 when not finished else '0';
 
     dut : entity work.processor_top
-        generic map (PROGRAM_FILE => PROGRAM_FILE)
+        generic map (
+            PROGRAM_FILE => PROGRAM_FILE,
+            DYNAMIC_BRANCH_PREDICTION => DYNAMIC_BRANCH_PREDICTION
+        )
         port map (
             clk => clk, reset_in => reset_in, intr_in => intr_in,
             in_port => in_port, out_port => out_port

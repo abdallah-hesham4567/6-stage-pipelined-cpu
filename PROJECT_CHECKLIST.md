@@ -64,4 +64,4 @@
 
 ## `tools/`
 - [x] `tools/resource_tracker.py`
-- [ ] `tools/assembler.py`
+- [x] `tools/assembler.py`
