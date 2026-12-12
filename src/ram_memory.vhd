@@ -88,21 +88,21 @@ architecture rtl of ram_memory is
     signal q_reg  : std_logic_vector(DATA_WIDTH - 1 downto 0);
 begin
     process(clk)
-        variable word_addr : natural range 0 to (2 ** ADDR_WIDTH) - 1;
     begin
         if rising_edge(clk) then
+            -- synthesis translate_off
             assert not (mem_read = '1' and mem_write = '1')
                 report "ram_memory: mem_read and mem_write cannot both be asserted"
                 severity failure;
+            -- synthesis translate_on
 
-            if mem_read = '1' and mem_write = '1' then
-                null;
-            elsif mem_write = '1' then
-                word_addr := to_integer(unsigned(address));
-                ram(word_addr) <= data;
-            elsif mem_read = '1' then
-                word_addr := to_integer(unsigned(address));
-                q_reg <= ram(word_addr);
+            -- Independent enables let Quartus infer block RAM and preserve
+            -- the read output on writes and on idle clocks.
+            if mem_write = '1' and mem_read /= '1' then
+                ram(to_integer(unsigned(address))) <= data;
+            end if;
+            if mem_read = '1' and mem_write /= '1' then
+                q_reg <= ram(to_integer(unsigned(address)));
             end if;
         end if;
     end process;
