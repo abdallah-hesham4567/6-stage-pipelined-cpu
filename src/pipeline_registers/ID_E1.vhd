@@ -28,7 +28,9 @@ entity ID_E1 is
         rsrc1_out   : out std_logic_vector(31 downto 0);
         rsrc2_out   : out std_logic_vector(31 downto 0);
         imm_out     : out std_logic_vector(15 downto 0);
-        pcn_out     : out std_logic_vector(11 downto 0)
+        pcn_out     : out std_logic_vector(11 downto 0);
+        flag_ctl_out : out std_logic_vector(1 downto 0);
+        refresh_operands : in std_logic := '0'
     );
 end entity ID_E1;
 
@@ -48,6 +50,7 @@ begin
                 b_sel     <= BSEL_R2;
                 OUT_En    <= '0';
                 TWrite    <= '0';
+                flag_ctl_out <= FLAG_NONE;
                 rdst_out  <= (others => '0');
                 rsrc1_out <= (others => '0');
                 rsrc2_out <= (others => '0');
@@ -71,10 +74,14 @@ begin
                     b_sel     <= control_in.b_sel;
                     OUT_En    <= control_in.out_en;
                     TWrite    <= control_in.t_write;
+                    flag_ctl_out <= control_in.flag_ctl;
                     rdst_out  <= rdst_in;
+                    pcn_out   <= pcn_in;
+                end if;
+
+                if enable = '1' or refresh_operands = '1' then
                     rsrc1_out <= rsrc1_in;
                     rsrc2_out <= rsrc2_in;
-                    pcn_out   <= pcn_in;
                 end if;
 
                 -- The second instruction word can arrive while decode is held.

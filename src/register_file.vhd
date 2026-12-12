@@ -23,7 +23,7 @@ entity register_file is
 end entity register_file;
 
 architecture rtl of register_file is
-    type register_array_t is array (0 to (2 ** REG_ADDR_W) - 1) of
+    type register_array_t is array (natural range 0 to (2 ** REG_ADDR_W) - 1) of
         std_logic_vector(DATA_WIDTH - 1 downto 0);
 
     signal registers : register_array_t := (others => (others => '0'));

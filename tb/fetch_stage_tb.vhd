@@ -76,6 +76,7 @@ architecture sim of fetch_stage_tb is
         65  => x"00000041", -- M[0x41]
         66  => x"00000042", -- M[0x42]
         67  => x"00000043", -- M[0x43]
+        68  => x"00000044", -- M[0x44]
         -- ISR at 0x050
         80  => x"00000050", -- M[0x50]
         81  => x"00000051", -- M[0x51]
@@ -274,12 +275,14 @@ begin
         br_in_flight <= '0';
         pipe_busy    <= '1';
         wait for 1 ns;
-        step(1); -- accept fires! PC rewinds by -2 (0x045 -> 0x043, exact dropped IF/ID instruction!)
+        step(1); -- Accept freezes new reads and allows the pending RAM word to drain.
         assert intr_in_isr = '1' report "FAIL T7: in_isr should be set on accept" severity error;
-        assert if_id_fdvalid = '0' report "FAIL T7: IF/ID must be cleared on interrupt accept" severity error;
-        assert pc_out = x"043" report "FAIL T7: PC should rewind by 2 to exact dropped address 0x043" severity error;
+        assert if_id_fdvalid = '1' and if_id_inst = x"00000044"
+            report "FAIL T7: Already fetched instruction must drain" severity error;
+        assert pc_out = x"045" report "FAIL T7: PC should point to the first unfetched word" severity error;
 
         step(1); -- Still draining while pipe_busy = 1
+        assert if_id_fdvalid = '0' report "FAIL T7: No new fetch while draining" severity error;
         assert intr_push_en = '0' report "FAIL T7: Should stay in DRAIN while pipe_busy=1" severity error;
 
         pipe_busy <= '0';

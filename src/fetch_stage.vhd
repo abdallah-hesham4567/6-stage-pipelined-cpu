@@ -4,7 +4,7 @@
 --              Register (7-cycle pipeline alignment) + Integrated Reset/Interrupt FSM.
 --
 -- ALM Optimization Notes:
---   * Uses a single 12-bit PC adder (+1 / -1 / -2) instead of separate +/- units
+--   * Uses a single 12-bit PC adder (+1 / -1) instead of separate +/- units
 --     or duplicate PC shadow registers.
 --   * Merges Reset vector read (M[0]) and Interrupt vector read (M[1]) into one
 --     3-bit FSM.
@@ -55,7 +55,8 @@ entity fetch_stage is
         -- Interrupt FSM outputs to E2 / CCR / SP
         intr_push_en      : out std_logic;
         intr_save_flags   : out std_logic;
-        intr_in_isr       : out std_logic
+        intr_in_isr       : out std_logic;
+        ram_read_out      : out std_logic
     );
 end entity fetch_stage;
 
@@ -63,6 +64,7 @@ architecture rtl of fetch_stage is
     signal pc_reg            : std_logic_vector(ADDR_WIDTH - 1 downto 0) := (others => '0');
     signal pc_next           : std_logic_vector(ADDR_WIDTH - 1 downto 0);
     signal pc_adder_out      : std_logic_vector(ADDR_WIDTH - 1 downto 0);
+    signal replay_ram_word   : std_logic;
     signal pc_delta          : signed(ADDR_WIDTH - 1 downto 0);
 
     -- Pipeline tracking between RAM and IF/ID (1-cycle synchronous RAM output stage)
@@ -102,7 +104,7 @@ begin
     flush_ctrl      <= branch_taken or halt_e2;
     hold_if_id      <= stall_in or swap_hold_in;
     stop_fetch_comb <= decode_stop_fetch or sw_stop_fetch_reg;
-    br_blk_comb     <= br_in_flight or branch_taken;
+    br_blk_comb     <= br_in_flight or branch_taken or stall_in;
     halted_blk_comb <= halted_reg or halt_e2;
 
     -- Interrupt & Reset FSM instance
@@ -143,33 +145,24 @@ begin
                     ("0000000000" & any_vec_addr) when any_vec_rd = '1' else
                     pc_reg;
 
-    -- Single 12-bit PC Adder (+1, -1, -2) for minimal ALMs
-    process(intr_accept, if_id_fdvalid_reg, fdvalid_ram_reg, hold_if_id)
-    begin
-        if intr_accept = '1' then
-            -- Rewind PC by number of unexecuted instructions dropped in IF/ID + RAM_out
-            if (if_id_fdvalid_reg = '1' and fdvalid_ram_reg = '1') then
-                pc_delta <= to_signed(-2, ADDR_WIDTH);
-            elsif (if_id_fdvalid_reg = '1' or fdvalid_ram_reg = '1') then
-                pc_delta <= to_signed(-1, ADDR_WIDTH);
-            else
-                pc_delta <= to_signed(0, ADDR_WIDTH);
-            end if;
-        elsif (hold_if_id = '1' and fdvalid_ram_reg = '1') then
-            -- 1-shot replay for unconsumed word sitting on RAM_out during stall/swap_hold
-            pc_delta <= to_signed(-1, ADDR_WIDTH);
-        else
-            -- Normal sequential increment
-            pc_delta <= to_signed(1, ADDR_WIDTH);
-        end if;
-    end process;
+    -- IF/ID drains on interrupt accept. Replay an unissued RAM response if it
+    -- needs a second word or would stop fetch before interrupt entry.
+    replay_ram_word <= '1' when fdvalid_ram_reg = '1' and
+        (ram_data_in(31) = '1' or ram_data_in(31 downto 26) = OP_HLT or
+         ram_data_in(31 downto 26) = OP_RET or ram_data_in(31 downto 26) = OP_RTI or
+         ram_data_in(31 downto 26) = OP_INT) else '0';
+
+    pc_delta <= to_signed(-1, ADDR_WIDTH) when
+        (intr_accept = '1' and replay_ram_word = '1') or
+        (hold_if_id = '1' and fdvalid_ram_reg = '1') else
+        to_signed(1, ADDR_WIDTH);
 
     pc_adder_out <= std_logic_vector(unsigned(pc_reg) + unsigned(pc_delta));
 
     -- Next PC & FDvalid_ram logic (Priority order prevents hazards/races)
     process(reset_in, any_pc_load, ram_data_in, branch_taken, branch_target,
             halt_e2, intr_accept, any_stop_fetch, hold_if_id, mem_busy,
-            pc_reg, pc_adder_out, fdvalid_ram_reg, if_id_fdvalid_reg)
+            pc_reg, pc_adder_out, fdvalid_ram_reg, replay_ram_word)
     begin
         -- Defaults
         pc_next          <= pc_reg;
@@ -192,8 +185,8 @@ begin
             pc_next          <= pc_reg;
             fdvalid_ram_next <= '0';
         elsif intr_accept = '1' then
-            -- Interrupt accepted: rewind PC past dropped front-end words
-            if (if_id_fdvalid_reg = '1' or fdvalid_ram_reg = '1') then
+            -- Preserve the next fetch address, including any replayed word.
+            if replay_ram_word = '1' then
                 pc_next <= pc_adder_out;
             else
                 pc_next <= pc_reg;
@@ -255,7 +248,7 @@ begin
             fdvalid_ram_reg <= fdvalid_ram_next;
 
             -- Clocked IF/ID Pipeline Register
-            if (flush_ctrl = '1' or intr_accept = '1') then
+            if flush_ctrl = '1' or (intr_accept = '1' and replay_ram_word = '1') then
                 if_id_fdvalid_reg <= '0';
             elsif if_id_en = '1' then
                 if_id_inst_reg    <= ram_data_in;
@@ -264,6 +257,9 @@ begin
             end if;
         end if;
     end process;
+
+    -- Request only data reads, vector reads, and words that actually enter fetch.
+    ram_read_out <= (m_mem_read or any_vec_rd or fdvalid_ram_next) and not m_mem_write;
 
     -- Outputs
     if_id_inst    <= if_id_inst_reg;

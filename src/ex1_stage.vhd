@@ -66,7 +66,8 @@ entity ex1_stage is
         imm_out        : out std_logic_vector(DATA_WIDTH - 1 downto 0);
         pcn_out        : out std_logic_vector(ADDR_WIDTH - 1 downto 0);
         ccr_out        : out std_logic_vector(FLAG_WIDTH - 1 downto 0);
-        shadow_ccr_out : out std_logic_vector(FLAG_WIDTH - 1 downto 0)
+        shadow_ccr_out : out std_logic_vector(FLAG_WIDTH - 1 downto 0);
+        zero_extend_imm : in std_logic := '0'
     );
 end entity ex1_stage;
 
@@ -138,8 +139,9 @@ begin
                      wb_data   when "11",
                      rsrc2_in  when others;
 
-    -- 16-to-32 Sign-Extended Immediate
-    imm_ext <= std_logic_vector(resize(signed(imm_in), DATA_WIDTH));
+    -- LDM copies the 16-bit value. Arithmetic and address offsets are signed.
+    imm_ext <= std_logic_vector(resize(unsigned(imm_in), DATA_WIDTH)) when zero_extend_imm = '1' else
+               std_logic_vector(resize(signed(imm_in), DATA_WIDTH));
 
     -- 4:1 ALU B-Input Mux (R2 / Imm / IN.PORT / Temp T)
     with control_in.b_sel select
