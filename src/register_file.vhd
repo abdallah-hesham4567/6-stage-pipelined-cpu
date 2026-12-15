@@ -18,7 +18,10 @@ entity register_file is
         rsrc2_data : out std_logic_vector(DATA_WIDTH - 1 downto 0);
         rdst_addr  : in  std_logic_vector(REG_ADDR_W - 1 downto 0);
         write_data : in  std_logic_vector(DATA_WIDTH - 1 downto 0);
-        reg_write  : in  std_logic
+        reg_write  : in  std_logic;
+        r0_low     : out std_logic_vector(7 downto 0);
+        r1_low     : out std_logic_vector(7 downto 0);
+        r2_low     : out std_logic_vector(7 downto 0)
     );
 end entity register_file;
 
@@ -41,4 +44,7 @@ begin
 
     rsrc1_data <= registers(to_integer(unsigned(rsrc1_addr)));
     rsrc2_data <= registers(to_integer(unsigned(rsrc2_addr)));
+    r0_low <= registers(0)(7 downto 0);
+    r1_low <= registers(1)(7 downto 0);
+    r2_low <= registers(2)(7 downto 0);
 end architecture rtl;

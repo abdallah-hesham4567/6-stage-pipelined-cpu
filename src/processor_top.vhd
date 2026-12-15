@@ -14,7 +14,11 @@ entity processor_top is
         reset_in  : in  std_logic;
         intr_in   : in  std_logic;
         in_port   : in  std_logic_vector(DATA_WIDTH - 1 downto 0);
-        out_port  : out std_logic_vector(DATA_WIDTH - 1 downto 0)
+        out_port  : out std_logic_vector(DATA_WIDTH - 1 downto 0);
+        flags_out : out std_logic_vector(FLAG_WIDTH - 1 downto 0);
+        r0_low    : out std_logic_vector(7 downto 0);
+        r1_low    : out std_logic_vector(7 downto 0);
+        r2_low    : out std_logic_vector(7 downto 0)
     );
 end entity processor_top;
 
@@ -40,6 +44,7 @@ architecture structural of processor_top is
     signal id_operand1, id_operand2 : word_t;
 
     signal id_advance, immediate_capture, refresh_operands : std_logic;
+    signal refresh_operand1, refresh_operand2 : std_logic;
     signal e1_valid, e1_wait, e1_zero_extend, e1_vector_index : std_logic;
     signal e1_src1, e1_src2, e1_dst : register_t;
     signal e1_operand1, e1_operand2 : word_t;
@@ -73,6 +78,8 @@ architecture structural of processor_top is
     signal intr_push, intr_save_flags, pipe_busy, branch_in_flight : std_logic;
     signal sw_in_isr, sw_vector_loaded, pc_load : std_logic;
 begin
+    flags_out <= ccr_flags;
+
     -- Decode only instruction headers. The low 16 bits of the next valid
     -- word belong to the waiting E1 instruction, even across a RAM conflict.
     decode_valid <= if_id_valid and not e1_wait;
@@ -109,14 +116,12 @@ begin
     -- Capture write-back on the same edge as decode. A held consumer also
     -- snoops each write-back so forwarding survives a multi-cycle load stall.
     refresh_operands <= (stall or e1_wait) and e1_valid;
-    id_operand1 <= wb_data when wb_reg_write = '1' and
-                        ((refresh_operands = '1' and wb_dst = e1_src1) or
-                         (refresh_operands = '0' and wb_dst = decode_src1)) else
-                   e1_operand1 when refresh_operands = '1' else decode_operand1;
-    id_operand2 <= wb_data when wb_reg_write = '1' and
-                        ((refresh_operands = '1' and wb_dst = e1_src2) or
-                         (refresh_operands = '0' and wb_dst = decode_src2)) else
-                   e1_operand2 when refresh_operands = '1' else decode_operand2;
+    refresh_operand1 <= '1' when refresh_operands = '1' and wb_reg_write = '1' and wb_dst = e1_src1 else '0';
+    refresh_operand2 <= '1' when refresh_operands = '1' and wb_reg_write = '1' and wb_dst = e1_src2 else '0';
+    id_operand1 <= wb_data when refresh_operand1 = '1' or
+                        (wb_reg_write = '1' and wb_dst = decode_src1) else decode_operand1;
+    id_operand2 <= wb_data when refresh_operand2 = '1' or
+                        (wb_reg_write = '1' and wb_dst = decode_src2) else decode_operand2;
     swap_active <= decode_valid and decode_swap;
     immediate_missing <= e1_wait and not if_id_valid;
     stop_fetch <= decode_stop and decode_valid;
@@ -209,13 +214,15 @@ begin
             rsrc1_data => decode_operand1, rsrc2_data => decode_operand2, rdst_out => decode_dst,
             imm_out => open, pcn_out => open, swap_phase => swap_phase,
             is_swap => decode_swap, is_two_word => decode_two_word,
-            decode_stop_fetch => decode_stop, br_in_id => decode_branch
+            decode_stop_fetch => decode_stop, br_in_id => decode_branch,
+            r0_low => r0_low, r1_low => r1_low, r2_low => r2_low
         );
 
     u_id_e1 : entity work.ID_E1
         port map (
             clk => clk, rst => reset_in, enable => id_advance, flush => flush,
-            imm_en => immediate_capture, refresh_operands => refresh_operands,
+            imm_en => immediate_capture,
+            refresh_operand1 => refresh_operand1, refresh_operand2 => refresh_operand2,
             control_in => decode_control, rsrc1_in => id_operand1, rsrc2_in => id_operand2,
             rdst_in => decode_dst, imm_in => if_id_word(15 downto 0), pcn_in => decode_pcn,
             control_out => id_control, ALUOp => e1_control.alu_op, b_sel => e1_control.b_sel,

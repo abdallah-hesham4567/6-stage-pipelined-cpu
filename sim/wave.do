@@ -37,7 +37,9 @@ foreach unit {fetch_stage decode_stage ex1_stage ex2_stage mem_stage wb_stage pr
     vcom -93 -work work src/$unit.vhd
 }
 if {$run_program} {
-    vsim -voptargs="+acc" "-gPROGRAM_FILE=$program_file" "-gDYNAMIC_BRANCH_PREDICTION=$dynamic" work.processor_top
+    set program_generic [format {-G/processor_top/PROGRAM_FILE="%s"} $program_file]
+    vsim -voptargs="+acc" $program_generic \
+        "-G/processor_top/DYNAMIC_BRANCH_PREDICTION=$dynamic" work.processor_top
     set io_path /processor_top
     set cpu_path /processor_top
 

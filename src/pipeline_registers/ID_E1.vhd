@@ -30,7 +30,8 @@ entity ID_E1 is
         imm_out     : out std_logic_vector(15 downto 0);
         pcn_out     : out std_logic_vector(11 downto 0);
         flag_ctl_out : out std_logic_vector(1 downto 0);
-        refresh_operands : in std_logic := '0'
+        refresh_operand1 : in std_logic := '0';
+        refresh_operand2 : in std_logic := '0'
     );
 end entity ID_E1;
 
@@ -79,8 +80,11 @@ begin
                     pcn_out   <= pcn_in;
                 end if;
 
-                if enable = '1' or refresh_operands = '1' then
+                if enable = '1' or refresh_operand1 = '1' then
                     rsrc1_out <= rsrc1_in;
+                end if;
+
+                if enable = '1' or refresh_operand2 = '1' then
                     rsrc2_out <= rsrc2_in;
                 end if;
 

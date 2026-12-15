@@ -33,7 +33,8 @@ architecture rtl of alu is
     end function bit_reverse;
 
     signal add_op_b    : std_logic_vector(DATA_WIDTH - 1 downto 0);
-    signal add_cin_ext : std_logic_vector(DATA_WIDTH downto 0);
+    signal add_cin     : std_logic;
+    signal add_sum     : unsigned(DATA_WIDTH + 1 downto 0);
     signal add_res     : std_logic_vector(DATA_WIDTH downto 0);
 
     signal sh_in       : std_logic_vector(DATA_WIDTH downto 0);
@@ -49,12 +50,12 @@ begin
                 (others => '0') when alu_op = ALU_INC else
                 op_b;
 
-    add_cin_ext <= (0 => '1', others => '0') when (alu_op = ALU_SUB or alu_op = ALU_INC) else
-                   (others => '0');
+    add_cin <= '1' when alu_op = ALU_SUB or alu_op = ALU_INC else '0';
 
-    add_res <= std_logic_vector(
-        unsigned('0' & op_a) + unsigned('0' & add_op_b) + unsigned(add_cin_ext)
-    );
+    -- The extra low bit supplies carry-in to a single addition. Its sum bit
+    -- is discarded, leaving the original 32-bit result and carry-out.
+    add_sum <= unsigned('0' & op_a & '1') + unsigned('0' & add_op_b & add_cin);
+    add_res <= std_logic_vector(add_sum(DATA_WIDTH + 1 downto 1));
 
     -- Shared 33-bit Logical Barrel Shifter (SHL via bit-reversal, SHR direct)
     sh_in     <= (bit_reverse(op_a) & '0') when alu_op = ALU_SHL else ('0' & op_a);

@@ -45,6 +45,7 @@ architecture sim of id_e1_tb is
     signal rsrc2_out   : std_logic_vector(31 downto 0);
     signal pcn_out     : std_logic_vector(11 downto 0);
     signal imm_out     : std_logic_vector(15 downto 0);
+    signal refresh_operand1, refresh_operand2 : std_logic := '0';
 begin
     dut : entity work.ID_E1
         port map (
@@ -68,7 +69,9 @@ begin
             rsrc1_out   => rsrc1_out,
             rsrc2_out   => rsrc2_out,
             pcn_out     => pcn_out,
-            imm_out     => imm_out
+            imm_out     => imm_out,
+            refresh_operand1 => refresh_operand1,
+            refresh_operand2 => refresh_operand2
         );
 
     stimulus : process
@@ -124,6 +127,23 @@ begin
         assert imm_out = x"1357"
             report "Immediate enable must work while the main register is held" severity failure;
 
+        refresh_operand1 <= '1';
+        imm_en <= '0';
+        step;
+        assert rsrc1_out = x"DEADBEEF" and rsrc2_out = x"9ABCDEF0"
+            report "Refreshing operand 1 must leave held operand 2 unchanged" severity failure;
+
+        refresh_operand1 <= '0';
+        refresh_operand2 <= '1';
+        rsrc1_in <= x"00000000";
+        step;
+        assert rsrc1_out = x"DEADBEEF" and rsrc2_out = x"CAFEBABE"
+            report "Refreshing operand 2 must leave held operand 1 unchanged" severity failure;
+        assert control_out = EXECUTE and rdst_out = "101" and pcn_out = x"ABC" and imm_out = x"1357"
+            report "Refreshing operands must preserve the held instruction and immediate" severity failure;
+
+        refresh_operand2 <= '0';
+        rsrc1_in <= x"DEADBEEF";
         enable <= '1';
         imm_en <= '0';
         imm_in <= x"2468";
