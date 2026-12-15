@@ -45,7 +45,8 @@ begin
             rsrc2_data => rsrc2_data,
             rdst_addr  => rdst_addr,
             write_data => write_data,
-            reg_write  => reg_write
+            reg_write  => reg_write,
+            r0_low => open, r1_low => open, r2_low => open
         );
 
     stim_proc : process
