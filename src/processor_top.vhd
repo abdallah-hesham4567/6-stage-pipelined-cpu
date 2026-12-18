@@ -14,11 +14,9 @@ entity processor_top is
         reset_in  : in  std_logic;
         intr_in   : in  std_logic;
         in_port   : in  std_logic_vector(DATA_WIDTH - 1 downto 0);
-        out_port  : out std_logic_vector(DATA_WIDTH - 1 downto 0);
-        flags_out : out std_logic_vector(FLAG_WIDTH - 1 downto 0);
-        r0_low    : out std_logic_vector(7 downto 0);
-        r1_low    : out std_logic_vector(7 downto 0);
-        r2_low    : out std_logic_vector(7 downto 0)
+        out_port  : out std_logic_vector(DATA_WIDTH - 1 downto 0)
+        -- Debug flags/register taps are intentionally not exported at the top level.
+        -- Keeping them internal avoids 27 unused package pins without changing CPU state.
     );
 end entity processor_top;
 
@@ -78,7 +76,6 @@ architecture structural of processor_top is
     signal intr_push, intr_save_flags, pipe_busy, branch_in_flight : std_logic;
     signal sw_in_isr, sw_vector_loaded, pc_load : std_logic;
 begin
-    flags_out <= ccr_flags;
 
     -- Decode only instruction headers. The low 16 bits of the next valid
     -- word belong to the waiting E1 instruction, even across a RAM conflict.
@@ -214,8 +211,7 @@ begin
             rsrc1_data => decode_operand1, rsrc2_data => decode_operand2, rdst_out => decode_dst,
             imm_out => open, pcn_out => open, swap_phase => swap_phase,
             is_swap => decode_swap, is_two_word => decode_two_word,
-            decode_stop_fetch => decode_stop, br_in_id => decode_branch,
-            r0_low => r0_low, r1_low => r1_low, r2_low => r2_low
+            decode_stop_fetch => decode_stop, br_in_id => decode_branch
         );
 
     u_id_e1 : entity work.ID_E1

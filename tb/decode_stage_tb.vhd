@@ -61,8 +61,7 @@ begin
             rdst_out => rdst_out, imm_out => imm_out, pcn_out => pcn_out,
             swap_phase => swap_phase, is_swap => is_swap,
             is_two_word => is_two_word,
-            decode_stop_fetch => decode_stop_fetch, br_in_id => br_in_id,
-            r0_low => open, r1_low => open, r2_low => open
+            decode_stop_fetch => decode_stop_fetch, br_in_id => br_in_id
         );
 
     stim_proc : process

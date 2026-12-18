@@ -38,10 +38,7 @@ entity decode_stage is
         is_swap      : out std_logic;
         is_two_word  : out std_logic;
         decode_stop_fetch : out std_logic;
-        br_in_id     : out std_logic;
-        r0_low       : out std_logic_vector(7 downto 0);
-        r1_low       : out std_logic_vector(7 downto 0);
-        r2_low       : out std_logic_vector(7 downto 0)
+        br_in_id     : out std_logic
     );
 end entity decode_stage;
 
@@ -81,10 +78,7 @@ begin
             rsrc2_data => rsrc2_data,
             rdst_addr  => wb_rdst,
             write_data => wb_data,
-            reg_write  => wb_reg_write,
-            r0_low     => r0_low,
-            r1_low     => r1_low,
-            r2_low     => r2_low
+            reg_write  => wb_reg_write
         );
 
     u_swap : entity work.swap_fsm

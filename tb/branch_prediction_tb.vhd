@@ -30,8 +30,7 @@ begin
         )
         port map (
             clk => clk, reset_in => reset_in, intr_in => intr_in,
-            in_port => in_port, out_port => out_port,
-            r0_low => open, r1_low => open, r2_low => open
+            in_port => in_port, out_port => out_port
         );
 
     process

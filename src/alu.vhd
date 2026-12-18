@@ -44,6 +44,11 @@ architecture rtl of alu is
 
     signal result_i    : std_logic_vector(DATA_WIDTH - 1 downto 0);
     signal c_flag      : std_logic;
+    signal pass_sel    : std_logic;
+    signal add_sel     : std_logic;
+    signal and_sel     : std_logic;
+    signal not_sel     : std_logic;
+    signal shift_sel   : std_logic;
 begin
     -- Shared 33-bit Adder / Subtractor (ADD, SUB, INC)
     add_op_b <= (not op_b)      when alu_op = ALU_SUB else
@@ -64,24 +69,23 @@ begin
                  sh_out(DATA_WIDTH - 1 downto 0);
     sh_carry  <= sh_out(0) when alu_op = ALU_SHL else '0';
 
-    -- Result multiplexer
-    with alu_op select
-        result_i <= op_b                         when ALU_PASS,
-                    add_res(DATA_WIDTH - 1 downto 0) when ALU_ADD,
-                    add_res(DATA_WIDTH - 1 downto 0) when ALU_SUB,
-                    (op_a and op_b)              when ALU_AND,
-                    (not op_a)                   when ALU_NOT,
-                    add_res(DATA_WIDTH - 1 downto 0) when ALU_INC,
-                    sh_res_32                    when ALU_SHL,
-                    sh_res_32                    when others; -- ALU_SHR
+    -- Decode operation groups once and share each select across the result bus.
+    pass_sel  <= '1' when alu_op = ALU_PASS else '0';
+    add_sel   <= '1' when alu_op = ALU_ADD or alu_op = ALU_SUB or alu_op = ALU_INC else '0';
+    and_sel   <= '1' when alu_op = ALU_AND else '0';
+    not_sel   <= '1' when alu_op = ALU_NOT else '0';
+    shift_sel <= '1' when alu_op = ALU_SHL or alu_op = ALU_SHR else '0';
+
+    result_i <= (op_b and (DATA_WIDTH - 1 downto 0 => pass_sel)) or
+                (add_res(DATA_WIDTH - 1 downto 0) and (DATA_WIDTH - 1 downto 0 => add_sel)) or
+                ((op_a and op_b) and (DATA_WIDTH - 1 downto 0 => and_sel)) or
+                ((not op_a) and (DATA_WIDTH - 1 downto 0 => not_sel)) or
+                (sh_res_32 and (DATA_WIDTH - 1 downto 0 => shift_sel));
 
     -- Carry output mux
-    with alu_op select
-        c_flag <= add_res(DATA_WIDTH) when ALU_ADD,
-                  add_res(DATA_WIDTH) when ALU_SUB,
-                  add_res(DATA_WIDTH) when ALU_INC,
-                  sh_carry            when ALU_SHL,
-                  '0'                 when others;
+    c_flag <= add_res(DATA_WIDTH) when add_sel = '1' else
+              sh_carry            when alu_op = ALU_SHL else
+              '0';
 
     result <= result_i;
 
