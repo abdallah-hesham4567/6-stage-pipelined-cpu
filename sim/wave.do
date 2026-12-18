@@ -69,6 +69,40 @@ if {![batch_mode]} {
         add wave -radix hex -label R$index [lindex $registers $index]
     }
     add wave -radix hex $io_path/in_port $io_path/out_port
+
+    # Pipeline trace: valid bit plus instruction/PC tag at each stage.
+    # F uses the fetch PC and the synchronous-RAM response; Decode onward
+    # carries PCn, which identifies the sequential address after the instruction.
+    add wave -divider {Pipeline Trace}
+    add wave -radix hex -label F_PC $cpu_path/pc
+    add wave -radix hex -label F_RAM_Address $cpu_path/ram_address
+    add wave -radix binary -label F_RAM_Valid $cpu_path/u_fetch/fdvalid_ram_reg
+    add wave -radix hex -label F_RAM_Data $cpu_path/ram_data
+
+    add wave -radix binary -label D_IFID_Valid $cpu_path/if_id_valid
+    add wave -radix hex -label D_Instruction $cpu_path/if_id_word
+    add wave -radix hex -label D_PCn $cpu_path/if_id_pcn
+    add wave -radix binary -label D_Decode_Valid $cpu_path/decode_valid
+
+    add wave -radix binary -label E1_Valid $cpu_path/e1_valid
+    add wave -radix hex -label E1_PCn $cpu_path/e1_pcn
+    add wave -radix hex -label E1_Destination $cpu_path/e1_dst
+    add wave -radix hex -label E1_Result $cpu_path/e1_result
+
+    add wave -radix binary -label E2_Valid $cpu_path/e2_valid
+    add wave -radix hex -label E2_PCn $cpu_path/e2_pcn
+    add wave -radix hex -label E2_Destination $cpu_path/e2_dst
+    add wave -radix hex -label E2_Result $cpu_path/e2_result
+
+    add wave -radix binary -label M_Valid $cpu_path/mem_valid
+    add wave -radix hex -label M_PCn $cpu_path/mem_pcn
+    add wave -radix hex -label M_Destination $cpu_path/mem_dst
+    add wave -radix hex -label M_Result $cpu_path/mem_result
+
+    add wave -radix binary -label WB_Valid $cpu_path/wb_valid
+    add wave -radix binary -label WB_RegWrite $cpu_path/wb_reg_write
+    add wave -radix hex -label WB_Destination $cpu_path/wb_dst
+    add wave -radix hex -label WB_Data $cpu_path/wb_data
 } elseif {$run_program} {
     log {*}$control_signals $cpu_path/pc $cpu_path/sp $cpu_path/ccr_flags \
         {*}$registers $io_path/in_port $io_path/out_port
